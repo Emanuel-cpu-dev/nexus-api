@@ -23,7 +23,7 @@ Si ya tenés una versión anterior instalada, no necesitás el link: al abrir He
 - ✅ Chat, amigos, códigos, estados, comunidad, historias y videollamadas (WebRTC nativo del WebView).
 - ✅ Llamadas de hasta **5 participantes**: se pueden invitar amigos desde la propia llamada y todos se escuchan. Si sale uno, la sala sigue con los demás; el anfitrión puede **Finalizar sala** desde los controles.
 - ✅ La llamada se puede **minimizar** con el botón **－**: sigue sonando y podés usar el resto de la app; volvés a tocar la barrita flotante para abrirla.
-- ✅ Audio en llamadas; si no arranca, tocar **🔊 Activar sonido** dentro de la llamada.
+- ✅ Audio en llamadas: la voz de cada participante va en su propio reproductor, sigue sonando aunque se comparta pantalla y se renegocia cuando entra un tercero. Si no arranca, tocar **🔊 Activar sonido** (también está en la barrita de la llamada minimizada).
 - ✅ En los comentarios se ve quién escribió cada uno: nombre, usuario y hace cuánto, además del avatar y el texto.
 - ✅ “Recordarme”: viene activado por defecto en PC y celular; al abrir Heph entrás solo con tu usuario. Si cerrás sesión a propósito, ahí sí se borran los datos guardados.
 - ✅ Las cuentas nuevas ahora entran con **Google** o con un **código por correo** (Hotmail/Outlook/Gmail), sin guardar contraseña. Las cuentas anteriores siguen entrando con usuario y contraseña; nadie tiene que crear una cuenta nueva.
@@ -42,6 +42,7 @@ Si ya tenés una versión anterior instalada, no necesitás el link: al abrir He
 - ✅ El horóscopo abre siempre en **Aries 1/12** y recorre los 12 signos en orden.
 - ✅ Podés **publicar en el perfil de tus amigos** (su muro), con foto/video, ❤️ y comentarios. Esos posts no se mezclan con el Inicio.
 - ✅ Secciones de **noticias reales**: “Noticias de Argentina” y **NOTICIAS MUNDIALES**, con fuentes públicas (Google Noticias, La Nación, Clarín, BBC Mundo y ONU), actualización al abrir y filtros por foto o últimas 24 h.
+- ✅ La APK **v25 / 1.24** es obligatoria: abre la interfaz con caché renovada para que en el celular aparezcan las secciones nuevas, y trae el audio de llamadas corregido.
 - ✅ Las fotos de perfil se recortan siempre en un **círculo perfecto**: aunque una foto tenga transparencia o una proporción rara, no se ve ovalada ni tapa el nombre en las historias.
 - ✅ Las **llamadas son más livianas**: video a resolución moderada, menos cuadros por segundo y pantallas de video optimizadas para usar menos CPU y batería. Siguen funcionando con 5 participantes, filtros y compartir pantalla con audio.
 - ✅ Botón **atrás** como en Instagram/Facebook/LinkedIn: vuelve al chat, al perfil o a la pantalla anterior y recién en el **Inicio** sale de la app.

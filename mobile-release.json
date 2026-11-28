@@ -1,7 +1,7 @@
 {
-  "versionCode": 24,
-  "versionName": "1.23",
+  "versionCode": 25,
+  "versionName": "1.24",
   "force": true,
-  "notes": "OBLIGATORIA: foto de perfil siempre circular sin tapar nombres en historias, y llamadas mucho más livianas (menos CPU y batería, video y pantalla optimizados). Todo lo demás sigue igual.",
+  "notes": "OBLIGATORIA: llega la interfaz nueva al celular (historias con video, muro de amigos, noticias de Argentina y Mundo, horóscopo en Aries), con caché renovada y audio de llamadas corregido.",
   "apkUrl": "/Nexus.apk"
 }

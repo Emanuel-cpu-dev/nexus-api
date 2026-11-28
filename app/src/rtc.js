@@ -9,6 +9,10 @@ export class RtcManager {
     this.peers = new Map();
     this.pending = new Map();
     this.videoSenders = new Map();
+    this.audioSenders = new Map();
+    // Un stream fusionado por participante: el audio nunca debe depender del
+    // último evento de video (si se pierde, se ve al otro pero no se escucha).
+    this.remoteStreams = new Map();
     this.offering = new Set();
     this.reoffer = new Set();
     this.offerTimers = new Map();
@@ -43,6 +47,8 @@ export class RtcManager {
         this.peers.delete(id);
         this.pending.delete(id);
         this.videoSenders.delete(id);
+        this.audioSenders.delete(id);
+        this.remoteStreams.delete(id);
         this.offering.delete(id);
         this.reoffer.delete(id);
         clearTimeout(this.offerTimers.get(id));
@@ -74,6 +80,7 @@ export class RtcManager {
         if (sending.has(track)) continue;
         const sender = pc.addTrack(track, this.localStream);
         if (track.kind === 'video') this.videoSenders.set(id, sender);
+        if (track.kind === 'audio') this.audioSenders.set(id, sender);
       }
     }
     this.renegotiate();
@@ -81,9 +88,9 @@ export class RtcManager {
 
   renegotiate() {
     if (this.destroyed) return;
-    for (const id of this.peers.keys()) {
-      if (String(this.myId) < String(id)) this._offer(id);
-    }
+    // Antes solo ofertaba el ID más chico: si el micrófono se abría tarde, el
+    // otro par se quedaba sin audio en la SDP. `_offer` ya evita el glare.
+    for (const id of this.peers.keys()) this._offer(id);
   }
 
   _createPeer(id) {
@@ -94,6 +101,7 @@ export class RtcManager {
     for (const track of this.localStream?.getTracks() || []) {
       const sender = pc.addTrack(track, this.localStream);
       if (track.kind === 'video') this.videoSenders.set(id, sender);
+      if (track.kind === 'audio') this.audioSenders.set(id, sender);
     }
 
     pc.onicecandidate = (event) => {
@@ -107,12 +115,27 @@ export class RtcManager {
     };
 
     pc.ontrack = (event) => {
-      const stream = event.streams?.[0] || new MediaStream([event.track]);
-      this.onTrack(id, stream);
+      // Audio y video pueden llegar en eventos distintos (o con streams
+      // distintos al compartir pantalla). Mergeamos todo en UN stream estable.
+      let merged = this.remoteStreams.get(id);
+      if (!merged) {
+        merged = new MediaStream();
+        this.remoteStreams.set(id, merged);
+      }
+      const incoming = event.streams?.[0] || new MediaStream([event.track]);
+      for (const track of incoming.getTracks()) {
+        if (!merged.getTracks().some((existing) => existing.id === track.id)) merged.addTrack(track);
+      }
+      const publish = () => this.onTrack(id, merged);
+      publish();
       // Si la cámara se apagó y volvió, el navegador puede dejar el último frame
       // congelado hasta que la pista vuelve a emitir.
-      event.track.onunmute = () => this.onTrack(id, stream);
+      event.track.onunmute = publish;
     };
+
+    // Cuando el micrófono/cámara se agrega después del answer, el navegador
+    // pide renegociar. Sin esto, el participante con el ID mayor nunca ofrecía.
+    pc.onnegotiationneeded = () => this._offer(id);
 
     // NAT/4G: la señalización puede seguir viva aunque el media muera. Reactivamos
     // ICE en vez de dejar la cámara del otro congelada para siempre.
@@ -286,6 +309,13 @@ export class RtcManager {
         this.videoSenders.set(id, added);
         operations.push(this._offer(id));
       }
+      // Compartir una pestaña con audio debe reemplazar también el sender de
+      // audio; si no, el otro sigue escuchando el micrófono viejo (o nada).
+      const audioTrack = stream?.getAudioTracks?.()[0];
+      const audioSender = this.audioSenders.get(id);
+      if (audioTrack && senders.includes(audioSender) && audioSender.track?.id !== audioTrack.id) {
+        operations.push(audioSender.replaceTrack(audioTrack));
+      }
     }
     await Promise.allSettled(operations);
   }
@@ -297,6 +327,8 @@ export class RtcManager {
     this.peers.clear();
     this.pending.clear();
     this.videoSenders.clear();
+    this.audioSenders.clear();
+    this.remoteStreams.clear();
     this.offering.clear();
     this.reoffer.clear();
     for (const timer of this.offerTimers.values()) clearTimeout(timer);

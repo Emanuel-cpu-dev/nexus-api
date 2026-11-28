@@ -1,5 +1,5 @@
 {
-  "uiCode": 27,
-  "uiVersion": "1.26",
-  "notes": "Actualización de la interfaz: historias con foto/video, cierre animado por autor, título HEPH ·conectados· fijo, horóscopo en Aries, muros de amigos y noticias reales de Argentina y Mundo. Tocá Actualizar para verla en la PC o en el celular; no hay que descargar nada."
+  "uiCode": 28,
+  "uiVersion": "1.27",
+  "notes": "Audio de videollamadas corregido: la voz va en su propio reproductor, se mantiene al compartir pantalla y se renegocia cuando entra el tercero. Además: historias con video, muro de amigos, noticias reales y horóscopo en Aries. Tocá Actualizar para cargarla."
 }

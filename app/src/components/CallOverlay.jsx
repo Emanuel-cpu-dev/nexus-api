@@ -21,6 +21,31 @@ function filterCss(id, blur) {
   return parts.length ? parts.join(' ') : 'none';
 }
 
+// El audio va en su propio elemento: si el video se pierde o se reemplaza al
+// compartir pantalla, la voz del otro sigue sonando igual.
+const RemoteAudio = memo(function RemoteAudio({ stream }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const element = ref.current;
+    if (!element) return undefined;
+    if (element.srcObject !== (stream || null)) element.srcObject = stream || null;
+    element.muted = false;
+    const play = () => { element.play().catch(() => {}); };
+    play();
+    const retry = () => play();
+    element.addEventListener('loadeddata', retry);
+    element.addEventListener('canplay', retry);
+    const tracks = stream?.getAudioTracks?.() || [];
+    tracks.forEach((track) => { track.onunmute = retry; });
+    return () => {
+      element.removeEventListener('loadeddata', retry);
+      element.removeEventListener('canplay', retry);
+      tracks.forEach((track) => { track.onunmute = null; });
+    };
+  }, [stream]);
+  return <audio ref={ref} autoPlay playsInline data-remote="1" />;
+});
+
 const VideoTile = memo(function VideoTile({ stream, name, user, muted = false, remote = false }) {
   const ref = useRef(null);
   useEffect(() => {
@@ -306,6 +331,8 @@ export default function CallOverlay({ call, me, friends, onClose }) {
     getSocket()?.emit('call:accept', { callId });
     setActive(true);
     setError('');
+    // Aprovechamos el toque de "Aceptar" para desbloquear el autoplay de audio.
+    setTimeout(() => enableRemoteAudio(), 300);
   }
 
   function reject() {
@@ -459,13 +486,24 @@ export default function CallOverlay({ call, me, friends, onClose }) {
   }
 
   function enableRemoteAudio() {
-    document.querySelectorAll(
-      '.call-window video[data-remote="1"], .call-media-hidden video[data-remote="1"]'
-    ).forEach((element) => {
+    document.querySelectorAll('audio[data-remote="1"]').forEach((element) => {
       element.muted = false;
       element.play().catch(() => {});
     });
+    // Los videos quedan silenciados a propósito: el audio va por <audio>.
+    document.querySelectorAll('video[data-remote="1"]').forEach((element) => {
+      element.play().catch(() => {});
+    });
   }
+
+  useEffect(() => {
+    if (!active) return undefined;
+    // El autoplay con sonido necesita un gesto previo (aceptar/invitar).
+    // Reintentamos al entrar y cada vez que se suma otra persona.
+    const timer = setTimeout(() => enableRemoteAudio(), 400);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active, peerIds.length]);
 
   function invite() {
     if (!selected.length) return;
@@ -504,20 +542,25 @@ export default function CallOverlay({ call, me, friends, onClose }) {
     <>
       <VideoTile stream={localStream} name={`${me?.displayName} (tú)`} user={me} muted />
       {peerIds.filter((id) => id !== me?.id).map((id) => (
-        <VideoTile key={id} stream={remoteStreams[id]} name={nameOf(id)} user={userOf(id)} remote />
+        <VideoTile key={id} stream={remoteStreams[id]} name={nameOf(id)} user={userOf(id)} remote muted />
       ))}
     </>
   );
+  const remoteAudios = peerIds.filter((id) => id !== me?.id).map((id) => (
+    <RemoteAudio key={`audio-${id}`} stream={remoteStreams[id]} />
+  ));
 
   if (minimized) {
     // Los videos siguen montados (fuera de pantalla) para que el audio no se corte.
     return (
       <>
         <div className="call-media-hidden" aria-hidden="true">{tiles}</div>
+        {remoteAudios}
         <div className="call-mini">
           <button type="button" className="call-mini-open" onClick={() => setMinimized(false)}>
             📹 Llamada · {peopleInRoom}/{MAX_CALL_PARTICIPANTS}
           </button>
+          <button type="button" className="icon-btn" title="Activar sonido" onClick={enableRemoteAudio}>🔊</button>
           <button type="button" className="icon-btn" title={muted ? 'Activar micrófono' : 'Silenciar'} onClick={toggleMute}>
             {muted ? '🔇' : '🎙️'}
           </button>
@@ -529,6 +572,7 @@ export default function CallOverlay({ call, me, friends, onClose }) {
 
   return (
     <div className="overlay">
+      {remoteAudios}
       <div className="card call-window">
         <header className="call-header">
           <div>
