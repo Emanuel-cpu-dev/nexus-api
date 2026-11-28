@@ -1,0 +1,33 @@
+CARPETA DE AUTORÍA Y PROPIEDAD - HEPH
+=====================================
+
+Titular: Emanuel Nicolás Maggio De Maggi
+DNI: 38988053 | CUIL: 20-389880532
+Usuario administrador y creador: emaggi22
+Inicio declarado: 26/11/2026 18:02 (hora local)
+
+ARCHIVOS
+--------
+- DECLARACION_DE_AUTORIA_Y_PROPIEDAD.pdf : declaración firmada electrónicamente con evidencia viva del proyecto.
+- evidencia.json : datos crudos usados para generar el PDF (versiones, hashes, commits, fechas).
+- generar_declaracion.py : script que regenera ambos archivos leyendo el repo en tiempo real.
+
+ACTUALIZACIÓN AUTOMÁTICA
+------------------------
+El PDF se regenera automáticamente antes de cada commit local mediante el hook
+.git/hooks/pre-commit y queda incluido en ese mismo commit. También podés actualizarlo
+manualmente con:
+
+    npm run doc:propiedad
+
+o directamente:
+
+    python PROPIEDAD_Y_AUTORIA/generar_declaracion.py
+
+Cada regeneración actualiza: versión UI, versión APK, estado publicado en Render, hash SHA-256
+de la APK, certificado de firma, fecha/hora de generación y el historial completo de commits.
+
+ACLARACIÓN LEGAL
+----------------
+Este documento declara y acredita autoría/posesión con evidencia técnica, pero no reemplaza
+el registro formal de propiedad intelectual ante el organismo correspondiente.

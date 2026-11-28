@@ -1,0 +1,366 @@
+{
+  "generado": "28/11/2026 20:03:19",
+  "inicio_declarado": "26/11/2026 18:02 (hora local)",
+  "inicio_sistema": "26/11/2026 18:02:04",
+  "titular": {
+    "nombre": "Emanuel Nicolás Maggio De Maggi",
+    "dni": "38988053",
+    "cuil": "20-389880532",
+    "usuario": "emaggi22",
+    "correo": "ema.maggio.mdm@gmail.com",
+    "rol": "administrador y creador de Heph"
+  },
+  "proyecto": {
+    "nombre": "Heph",
+    "repositorio": "https://github.com/Emanuel-cpu-dev/nexus-api.git",
+    "backend": "https://nexus-api-cdxi.onrender.com",
+    "stack": "Electron + React/Vite | Node + Express + Socket.IO + node:sqlite | Capacitor/Android"
+  },
+  "version_ui": {
+    "code": 37,
+    "name": "1.36",
+    "render": {
+      "uiCode": 37,
+      "uiVersion": "1.36",
+      "notes": "Versión 1.36: el número de avisos aparece también en el ícono, incluso con la app minimizada. En PC se suma el número al título de la ventana. Todo lo demás sigue igual."
+    }
+  },
+  "version_apk": {
+    "code": 32,
+    "name": "1.36",
+    "render": {
+      "versionCode": 32,
+      "versionName": "1.36",
+      "notes": "Versión 1.36: el número de mensajes, avisos y solicitudes aparece sobre el ícono aunque la app esté minimizada, como WhatsApp o LinkedIn. Login con usuario y contraseña; llamadas y chat siguen igual.",
+      "force": true,
+      "apkUrl": "/Nexus.apk"
+    }
+  },
+  "evidencia": {
+    "commit_inicial": [
+      "26/11/2026 18:11",
+      "0d5892a",
+      "Nexus: backend REST+Socket.IO+SQLite, cliente Electron/React y Blueprint de Render"
+    ],
+    "commit_actual": [
+      "28/11/2026 19:47",
+      "165ff9f",
+      "VersiÃ³n 1.36: badge del celular minimizado y nÃºmero en el tÃ­tulo de PC"
+    ],
+    "total_commits": 62,
+    "apk_sha256": "374404D4111032108DBD73BF529264B62C0A0816B5E501B7A55623EE7386CE5F",
+    "certificado_firma_sha256": "af72fbcb79dededb3e948ddd2d3d64b2a2daa45458ad63b1ddb0c14943162824"
+  },
+  "commits": [
+    [
+      "28/11/2026 19:47",
+      "165ff9f",
+      "VersiÃ³n 1.36: badge del celular minimizado y nÃºmero en el tÃ­tulo de PC"
+    ],
+    [
+      "28/11/2026 19:25",
+      "8eb9aa5",
+      "VersiÃ³n 1.35: badges de pendientes en el Ã­cone de PC y celular"
+    ],
+    [
+      "28/11/2026 19:02",
+      "ddb483d",
+      "VersiÃ³n 1.34: cerrar el aviso de actualizaciÃ³n al reinstalar"
+    ],
+    [
+      "28/11/2026 18:46",
+      "67e59ca",
+      "VersiÃ³n 1.33: registro con usuario y contraseÃ±a"
+    ],
+    [
+      "28/11/2026 18:28",
+      "b6881dc",
+      "VersiÃ³n 1.32: iconos Lucide, chat de sala y llamadas mÃ¡s rÃ¡pidas"
+    ],
+    [
+      "28/11/2026 18:13",
+      "9f1237e",
+      "Legibilidad de texto secundario en PC y celular"
+    ],
+    [
+      "28/11/2026 18:11",
+      "d3adf84",
+      "Mejorar contraste y tamaÃ±o del texto secundario solo en PC"
+    ],
+    [
+      "28/11/2026 18:10",
+      "43d756b",
+      "Mostrar versiÃ³n de la interfaz junto a Heph en la PC"
+    ],
+    [
+      "28/11/2026 18:02",
+      "2599efa",
+      "Ãšnica versiÃ³n 1.31 y aviso de actualizaciÃ³n sin bucle"
+    ],
+    [
+      "28/11/2026 17:52",
+      "1174bc2",
+      "Detener el aviso de actualizaciÃ³n al reinstallar la APK"
+    ],
+    [
+      "28/11/2026 17:50",
+      "b4db82b",
+      "Third-party audio/video: single offerer, stream updates, chat listo"
+    ],
+    [
+      "28/11/2026 17:47",
+      "91354a5",
+      "Chat en la sala y seÃ±alizaciÃ³n de un solo oferente por par"
+    ],
+    [
+      "28/11/2026 17:36",
+      "0c16bab",
+      "Evitar glare y answers duplicadas en videollamadas"
+    ],
+    [
+      "28/11/2026 17:30",
+      "f6d0a4e",
+      "APK v25 1.24: interfaz nueva y audio de llamadas en el celular"
+    ],
+    [
+      "28/11/2026 17:23",
+      "4155f48",
+      "Corregir audio en llamadas y preparar APK v25"
+    ],
+    [
+      "28/11/2026 17:11",
+      "750827a",
+      "Aviso de actualizacion de interfaz en PC y celular sin cache vieja"
+    ],
+    [
+      "28/11/2026 16:55",
+      "566e69d",
+      "Priorizar noticias internacionales en NOTICIAS MUNDIALES"
+    ],
+    [
+      "28/11/2026 16:50",
+      "8007a4d",
+      "Historias, muro de amigos, horoscopo y noticias reales"
+    ],
+    [
+      "28/11/2026 15:40",
+      "af619ce",
+      "Login nuevo: Google o cÃ³digo por correo para cuentas nuevas"
+    ],
+    [
+      "28/11/2026 15:25",
+      "0a2431a",
+      "Portable: preguntar por acceso directo e icono Heph en barra de tareas"
+    ],
+    [
+      "28/11/2026 15:07",
+      "e702025",
+      "v24/1.23: avatar siempre circular y llamadas mÃ¡s livianas"
+    ],
+    [
+      "28/11/2026 14:28",
+      "b05c167",
+      "v23/1.22: HEPH Â·conectadosÂ· y horÃ³scopo real estable con Sigastra"
+    ],
+    [
+      "28/11/2026 14:03",
+      "d39c167",
+      "v22/1.21: wordmark HEPH Â·conectandosÂ· con letra elegante y centrada"
+    ],
+    [
+      "28/11/2026 13:48",
+      "3b8efe7",
+      "v21/1.20: Heph (nombre e icono) y lectura completa del zodiaco sin auto-avance"
+    ],
+    [
+      "28/11/2026 13:35",
+      "21c649d",
+      "v20/1.19: zodiaco como historia diaria real, compartir signo y reacciones"
+    ],
+    [
+      "28/11/2026 13:09",
+      "1461acb",
+      "v19/1.18: editar y borrar posts, horoscopo diario, historias unificadas y compartir pantalla"
+    ],
+    [
+      "28/11/2026 01:29",
+      "96cfc77",
+      "v18/1.17: fotos efimeras, historias, filtros y badges de avisos"
+    ],
+    [
+      "28/11/2026 00:47",
+      "e65c9f2",
+      "Menciones con @, avisos tipo Instagram y notificacion nativa v17/1.16"
+    ],
+    [
+      "28/11/2026 00:10",
+      "5bccf74",
+      "v16 1.15: descarga de actualizaciones en segundo plano y chat con teclado corregido"
+    ],
+    [
+      "27/11/2026 23:17",
+      "e4f8bbb",
+      "v15 1.14: evitar doble ajuste del teclado en el chat"
+    ],
+    [
+      "27/11/2026 22:59",
+      "6b1302d",
+      "v12 1.11: teclado del chat visible con altura real del IME"
+    ],
+    [
+      "27/11/2026 22:45",
+      "13147cd",
+      "v11 1.10: chat teclado, amistad desde feed, reposts, MG y update de UI sin exe"
+    ],
+    [
+      "27/11/2026 19:24",
+      "31b3c0c",
+      "Aplicar insets en el contenedor raiz y respaldo CSS (v1.9)"
+    ],
+    [
+      "27/11/2026 19:14",
+      "1a4c722",
+      "Reservar tambien la barra superior del celular (v1.8)"
+    ],
+    [
+      "27/11/2026 19:05",
+      "50fde78",
+      "Mostrar Nexus dentro del area del celular, sin pantalla completa (v1.7)"
+    ],
+    [
+      "27/11/2026 18:46",
+      "0e36474",
+      "Actualizar a v1.6: avisos repetidos, navegaciÃ³n atrÃ¡s, insets y ubicaciÃ³n compartida"
+    ],
+    [
+      "27/11/2026 15:52",
+      "3e4143d",
+      "Actualizar a v1.5: aviso obligatorio, insets, badges, perfiles y llamadas"
+    ],
+    [
+      "27/11/2026 15:07",
+      "dde3777",
+      "Corregir salida de llamadas grupales, sonido de avisos y deslizar para actualizar"
+    ],
+    [
+      "27/11/2026 14:26",
+      "0b9e993",
+      "Llamadas grupales de hasta 5, minimizar llamada y autor en comentarios"
+    ],
+    [
+      "27/11/2026 13:31",
+      "f77770e",
+      "Fotos persistentes, recordarme y avisos nativos en celular"
+    ],
+    [
+      "27/11/2026 12:56",
+      "e450722",
+      "Actualizador dentro de la app y area segura del celular"
+    ],
+    [
+      "27/11/2026 12:32",
+      "f80521a",
+      "Interface responsive, refresh deslizando y logo Nexus en Android"
+    ],
+    [
+      "27/11/2026 12:05",
+      "08a4ba9",
+      "Incluir link directo de descarga de la APK"
+    ],
+    [
+      "27/11/2026 12:03",
+      "9c36366",
+      "Servir APK con MIME correcto para descargar desde el celular"
+    ],
+    [
+      "27/11/2026 11:59",
+      "4f449f6",
+      "Documentar JDK 21 para compilar la APK"
+    ],
+    [
+      "27/11/2026 11:53",
+      "5641622",
+      "Proyecto Android con Capacitor y documentacion de APK"
+    ],
+    [
+      "27/11/2026 11:50",
+      "68649d2",
+      "Mensaje claro de pantalla compartida en celular"
+    ],
+    [
+      "27/11/2026 11:41",
+      "1b5c368",
+      "Renegociar llamadas y compartir pantalla sin camara"
+    ],
+    [
+      "27/11/2026 11:37",
+      "a61036a",
+      "Audio y pantalla en llamadas, recibos de mensaje, indicador de foto y limpieza de pruebas"
+    ],
+    [
+      "27/11/2026 10:51",
+      "b042fc7",
+      "Documentar persistencia y bloqueo de configuracion"
+    ],
+    [
+      "27/11/2026 10:45",
+      "5f79e5b",
+      "Restauracion SQLite validada y sin cache"
+    ],
+    [
+      "27/11/2026 10:38",
+      "4b82190",
+      "Base persistente en rama data, respaldo automatico y configuracion solo para el dueno"
+    ],
+    [
+      "27/11/2026 10:26",
+      "a1db0c9",
+      "Avisos laterales con sonido, silenciador y estados de presencia"
+    ],
+    [
+      "27/11/2026 10:16",
+      "f5cbb6c",
+      "Ignorar ZIPs generados: no subir binarios grandes"
+    ],
+    [
+      "27/11/2026 10:15",
+      "8371699",
+      "Recordar usuario y contraseÃ±a con opcion Recordarme"
+    ],
+    [
+      "26/11/2026 20:53",
+      "fafc3d2",
+      "Ocultar URL del servidor en login cuando la interfaz se sirve desde Render"
+    ],
+    [
+      "26/11/2026 20:51",
+      "10b7476",
+      "Servir interfaz desde Render: actualizaciones sin reenviar el exe"
+    ],
+    [
+      "26/11/2026 20:44",
+      "826b3b9",
+      "Corregir historial del chat, agregar foto de perfil y ver perfil de amigos"
+    ],
+    [
+      "26/11/2026 19:30",
+      "8815164",
+      "Ignorar herramientas locales"
+    ],
+    [
+      "26/11/2026 19:30",
+      "1762bff",
+      "Desplegado en Render: URL publica y documentacion actualizada"
+    ],
+    [
+      "26/11/2026 18:11",
+      "f3741ef",
+      "Cine: normalizar links de YouTube sin esquema"
+    ],
+    [
+      "26/11/2026 18:11",
+      "0d5892a",
+      "Nexus: backend REST+Socket.IO+SQLite, cliente Electron/React y Blueprint de Render"
+    ]
+  ]
+}

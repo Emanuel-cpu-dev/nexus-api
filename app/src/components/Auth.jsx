@@ -176,6 +176,9 @@ export default function Auth({ onAuthenticated }) {
             Recordarme en este dispositivo
           </label>
           <small className="hint">Si cerrás sesión a propósito, se borran los datos guardados.</small>
+          <small className="hint">
+            Al entrar aceptás la <a href="https://nexus-api-cdxi.onrender.com/privacy.html" target="_blank" rel="noreferrer">política de privacidad</a>.
+          </small>
 
           {error && <div className="error-box">{error}</div>}
 
