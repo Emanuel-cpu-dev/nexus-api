@@ -24,7 +24,7 @@ HEPH - CÓMO ABRIRLO EN OTRA PC
    ícono de la barra de tareas es la H de Heph (no el de Electron).
 
 Cuando haya cambios nuevos, adentro de Heph aparece un cartel que dice
-"Nueva versión de Heph para la PC". Tocá "Actualizar": la interfaz se
+"Nueva versión de Heph disponible". Tocá "Actualizar": la interfaz se
 recarga desde Render. No hay que descargar otro exe ni volver a pasar el ZIP.
 Si el cartel no aparece, cerrá y abrí Heph: también se revisa al abrir.
 
