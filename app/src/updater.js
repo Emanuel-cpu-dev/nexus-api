@@ -72,6 +72,16 @@ export async function installPreparedUpdate() {
   return Updater.installPrepared();
 }
 
+// Quita el aviso de actualización de la bandeja cuando la APK ya está instalada.
+export async function clearUpdateNotification() {
+  if (!Capacitor.isNativePlatform()) return;
+  try {
+    await Updater.clearUpdateNotification();
+  } catch {
+    /* Versión de Android sin el método: no pasa nada. */
+  }
+}
+
 export async function installUpdate(update) {
   if (Capacitor.isNativePlatform()) {
     const status = await getPreparedUpdate();

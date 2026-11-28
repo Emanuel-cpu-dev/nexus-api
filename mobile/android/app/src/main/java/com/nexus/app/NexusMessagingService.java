@@ -399,6 +399,11 @@ public class NexusMessagingService extends Service {
         }
     }
 
+    // La interfaz quita el aviso en cuanto confirma que la APK nueva ya está instalada.
+    static void clearUpdateNotification(Context context) {
+        NotificationManagerCompat.from(context).cancel(UPDATE_NOTIFICATION_ID);
+    }
+
     // La interfaz puede pedir el aviso apenas detecta la versión obligatoria.
     static void showUpdate(Context context, long version, String versionName, String notes) {
         if (version <= 0 || version <= installedVersion(context)) return;

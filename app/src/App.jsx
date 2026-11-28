@@ -29,7 +29,8 @@ import UpdateBanner from './components/UpdateBanner.jsx';
 import UiUpdateBanner from './components/UiUpdateBanner.jsx';
 import {
   checkForUpdate, getNativeVersion, installUpdate, prepareUpdate,
-  getPreparedUpdate, installPreparedUpdate, onUpdateReady, isNativeApp
+  getPreparedUpdate, installPreparedUpdate, clearUpdateNotification,
+  onUpdateReady, isNativeApp
 } from './updater.js';
 import { checkUiUpdate, applyUiUpdate } from './uiUpdate.js';
 import { playSound, unlockSound } from './sound.js';
@@ -254,6 +255,7 @@ export default function App() {
     // Una obligatoria nunca se puede descartar, aunque una versión vieja guardara el dismiss.
     if (found.force) localStorage.removeItem('nexus_dismissed_update');
     setUpdate(found);
+    localStorage.setItem('nexus_target_version', String(found.versionCode));
     // Con un solo aviso por versión basta: el servidor deja de insistir.
     getSocket()?.emit('app:update:seen', { versionCode: found.versionCode });
     // En Android la descarga arranca sola, sin que el usuario tenga que esperar.
@@ -368,15 +370,23 @@ export default function App() {
   }, [token, me?.id, soundOn, myStatus]);
 
   // El servidor necesita saber qué APK tiene el celular para dejar de insistir cuando ya actualizó.
+  // Android puede volver del instalador sin reconectar: por eso también lo
+  // informamos al entrar y cada vez que la app vuelve a primer plano.
   useEffect(() => {
     if (!token) return undefined;
     const socket = getSocket();
     if (!socket) return undefined;
     const report = async () => {
       const native = await getNativeVersion();
-      if (native?.versionCode) {
-        socket.emit('app:version', { versionCode: native.versionCode });
-        localStorage.setItem('nexus_native_version', String(native.versionCode));
+      if (!native?.versionCode) return;
+      const installed = Number(native.versionCode);
+      const target = Number(localStorage.getItem('nexus_target_version')) || 0;
+      socket.emit('app:version', { versionCode: installed });
+      localStorage.setItem('nexus_native_version', String(installed));
+      if (target && installed >= target) {
+        setUpdate(null);
+        setUpdateReady(false);
+        clearUpdateNotification();
       }
     };
     const onAck = (payload) => {
@@ -385,14 +395,20 @@ export default function App() {
         localStorage.setItem('nexus_native_update_notified', String(payload.versionCode));
         setUpdate(null);
         setUpdateReady(false);
+        clearUpdateNotification();
       }
     };
+    const onVisible = () => { if (!document.hidden) report(); };
     report();
     socket.on('connect', report);
     socket.on('app:version:ack', onAck);
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', onVisible);
     return () => {
       socket.off('connect', report);
       socket.off('app:version:ack', onAck);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', onVisible);
     };
   }, [token]);
 

@@ -1,5 +1,5 @@
 {
-  "uiCode": 34,
-  "uiVersion": "1.33",
-  "notes": "Versión 1.33: registro e ingreso con usuario y contraseña, sin Google ni correo. En el celular la APK se descarga en segundo plano y al entrar aparece Instalar. Todo lo demás sigue igual."
+  "uiCode": 35,
+  "uiVersion": "1.34",
+  "notes": "Versión 1.34: el cartel de actualización desaparece en cuanto se instala la APK, incluso si el celular vuelve de Android sin reconectar. Registro con usuario y contraseña, sin cambios en llamadas ni chat."
 }

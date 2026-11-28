@@ -1,7 +1,7 @@
 {
-  "versionCode": 29,
-  "versionName": "1.33",
+  "versionCode": 30,
+  "versionName": "1.34",
   "force": true,
-  "notes": "Versión 1.33: nuevas cuentas con usuario y contraseña, sin Google ni correo. La APK se descarga en segundo plano; al entrar a Heph aparece la opción Instalar. Llamadas, chat y noticias siguen igual.",
+  "notes": "Versión 1.34: se va el cartel de actualización apenas instalás, también en los celulares que volvían de Android sin reconectar. Login con usuario y contraseña; llamadas y chat siguen igual.",
   "apkUrl": "/Nexus.apk"
 }

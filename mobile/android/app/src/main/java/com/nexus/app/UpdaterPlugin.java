@@ -262,6 +262,13 @@ public class UpdaterPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void clearUpdateNotification(PluginCall call) {
+        NexusMessagingService.clearUpdateNotification(getContext());
+        NotificationManagerCompat.from(getContext()).cancel(READY_NOTIFICATION_ID);
+        call.resolve();
+    }
+
+    @PluginMethod
     public void getStatus(PluginCall call) {
         Context context = getContext();
         JSObject result = new JSObject();
