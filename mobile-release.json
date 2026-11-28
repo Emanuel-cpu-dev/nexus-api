@@ -1,7 +1,7 @@
 {
-  "versionCode": 26,
-  "versionName": "1.31",
+  "versionCode": 28,
+  "versionName": "1.32",
   "force": true,
-  "notes": "Última versión 1.31: interfaz nueva, historias, muro de amigos, noticias reales, horóscopo en Aries, audio/video en llamadas de 3 o más personas y chat en la sala. El aviso llega una sola vez, sin bucles.",
+  "notes": "Versión 1.32 para PC y celular: iconos Lucide en la navegación, mejor legibilidad, chat de la sala funcionando y audio/video de llamadas con menos retardo. Aviso único, sin bucles.",
   "apkUrl": "/Nexus.apk"
 }

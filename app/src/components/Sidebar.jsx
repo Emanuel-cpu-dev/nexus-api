@@ -1,3 +1,7 @@
+import {
+  Bell, Globe2, House, MapPin, MessageCircle, MessagesSquare,
+  Newspaper, Settings, UserRound, Users
+} from 'lucide-react';
 import Avatar from './Avatar.jsx';
 import BrandWordmark from './BrandWordmark.jsx';
 import { isNativeApp } from '../updater.js';
@@ -5,16 +9,16 @@ import { UI_VERSION } from '../version.js';
 import { STATUSES } from '../preferences.js';
 
 const NAV = [
-  { id: 'home', icon: '🏠', label: 'Inicio', short: 'Inicio' },
-  { id: 'friends', icon: '👥', label: 'Amigos', short: 'Amigos' },
-  { id: 'messages', icon: '💬', label: 'Mensajes', short: 'Chats' },
-  { id: 'notifications', icon: '🔔', label: 'Avisos', short: 'Avisos' },
-  { id: 'newsArgentina', icon: '📰', label: 'Noticias de Argentina', short: 'Arg.' },
-  { id: 'newsWorld', icon: '🌍', label: 'NOTICIAS MUNDIALES', short: 'Mundo' },
-  { id: 'communities', icon: '🌐', label: 'Comunidades', short: 'Grupos' },
-  { id: 'location', icon: '📍', label: 'Ubicación', short: 'Ubicación' },
-  { id: 'profile', icon: '👤', label: 'Mi perfil', short: 'Perfil' },
-  { id: 'settings', icon: '⚙️', label: 'Configuración', short: 'Ajustes' }
+  { id: 'home', icon: House, label: 'Inicio', short: 'Inicio' },
+  { id: 'friends', icon: Users, label: 'Amigos', short: 'Amigos' },
+  { id: 'messages', icon: MessageCircle, label: 'Mensajes', short: 'Chats' },
+  { id: 'notifications', icon: Bell, label: 'Avisos', short: 'Avisos' },
+  { id: 'newsArgentina', icon: Newspaper, label: 'Noticias de Argentina', short: 'Arg.' },
+  { id: 'newsWorld', icon: Globe2, label: 'NOTICIAS MUNDIALES', short: 'Mundo' },
+  { id: 'communities', icon: MessagesSquare, label: 'Comunidades', short: 'Grupos' },
+  { id: 'location', icon: MapPin, label: 'Ubicación', short: 'Ubicación' },
+  { id: 'profile', icon: UserRound, label: 'Mi perfil', short: 'Perfil' },
+  { id: 'settings', icon: Settings, label: 'Configuración', short: 'Ajustes' }
 ];
 
 function dotClass(friend) {
@@ -50,12 +54,9 @@ export default function Sidebar({
             onClick={() => changeView(item.id)}
             title={item.label}
           >
-            <span className="nav-icon">{item.icon}</span>
+            <span className="nav-icon"><item.icon size={18} strokeWidth={1.8} aria-hidden="true" /></span>
             <span className="nav-label nav-label-full">{item.label}</span>
             <span className="nav-label nav-label-short">{item.short || item.label}</span>
-            {item.id === 'home' && storyCount > 0 && (
-              <span className="nav-badge" title="Historias nuevas">{storyCount > 99 ? '99+' : storyCount}</span>
-            )}
             {item.id === 'messages' && messageUnread > 0 && (
               <span className="nav-badge">{messageUnread > 99 ? '99+' : messageUnread}</span>
             )}

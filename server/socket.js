@@ -418,6 +418,27 @@ export function setupSocket(io, release = {}) {
       });
     });
 
+    socket.on('call:chat', (payload) => {
+      const callId = payload?.callId;
+      const call = calls.get(callId);
+      if (!call || !call.accepted.has(myId)) return;
+      const text = String(payload?.text || '').trim().slice(0, 500);
+      if (!text) return;
+      const message = {
+        id: uid(),
+        callId,
+        from: myId,
+        user: socket.user,
+        text,
+        at: now()
+      };
+      call.chat = call.chat || [];
+      call.chat.push(message);
+      if (call.chat.length > 50) call.chat.shift();
+      io.to(`call:${callId}`).emit('call:chat', message);
+      if (typeof payload?.ack === 'function') payload.ack(null, message);
+    });
+
     // Un participante que terminó de abrir cámara/micrófono pide renegociar:
     // así la oferta nunca se pierde si llegó antes de que su RTCPeerConnection existiera.
     socket.on('call:resync', (payload) => {

@@ -185,7 +185,7 @@ export default function CallOverlay({ call, me, friends, onClose }) {
     };
     draw();
 
-    const track = canvas.captureStream(15).getVideoTracks()[0];
+    const track = canvas.captureStream(24).getVideoTracks()[0];
     if (!track) {
       cancelAnimationFrame(raf);
       return;
@@ -220,9 +220,19 @@ export default function CallOverlay({ call, me, friends, onClose }) {
     async function start() {
       const wantsVideo = call?.video !== false;
       // Resolución y cuadros moderados: la voz va primero y la batería dura más.
-      const audio = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
+      // Prioridad: voz en vivo con el menor retardo posible. La supresión de ruido
+      // y la ganancia automática agregan buffers en Chrome/Android; las desactivamos
+      // y pedimos el buffer de captura mínimo que soporte el dispositivo.
+      const audio = {
+        echoCancellation: true,
+        noiseSuppression: false,
+        autoGainControl: false,
+        channelCount: { ideal: 1 },
+        sampleRate: { ideal: 48000 },
+        latency: { ideal: 0 }
+      };
       const video = wantsVideo
-        ? { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 24, max: 30 } }
+        ? { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30, max: 30 } }
         : false;
       try {
         stream = await navigator.mediaDevices.getUserMedia({ audio, video });
@@ -321,7 +331,7 @@ export default function CallOverlay({ call, me, friends, onClose }) {
     }
     function onChat(message) {
       if (message?.callId !== callId) return;
-      setChat((current) => [...current, message].slice(-50));
+      setChat((current) => [...current.filter((item) => item.id !== message.id), message].slice(-50));
     }
     function onChatHistory(payload) {
       if (payload?.callId !== callId) return;
@@ -370,7 +380,7 @@ export default function CallOverlay({ call, me, friends, onClose }) {
 
   function toggleMute() {
     const next = !muted;
-    localStream?.getAudioTracks().forEach((track) => { track.enabled = !next; });
+    localStreamRef.current?.getAudioTracks().forEach((track) => { track.enabled = !next; });
     setMuted(next);
   }
 
@@ -381,13 +391,13 @@ export default function CallOverlay({ call, me, friends, onClose }) {
     if (!camera) {
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: false,
-        video: { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 24, max: 30 } }
+        video: { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30, max: 30 } }
       });
       camera = stream.getVideoTracks()[0];
       cameraRef.current = camera;
     }
     camera.enabled = true;
-    const audio = localStream?.getAudioTracks() || [];
+    const audio = localStreamRef.current?.getAudioTracks() || [];
     const next = new MediaStream([...audio, camera]);
     await rtcRef.current?.replaceVideoTrack(camera, next);
     setLocalStream(next);
@@ -398,7 +408,7 @@ export default function CallOverlay({ call, me, friends, onClose }) {
 
   async function toggleCamera() {
     if (!cameraOff) {
-      localStream?.getVideoTracks().forEach((track) => { track.enabled = false; });
+      localStreamRef.current?.getVideoTracks().forEach((track) => { track.enabled = false; });
       setCameraOff(true);
       return;
     }
@@ -446,7 +456,7 @@ export default function CallOverlay({ call, me, friends, onClose }) {
             chromeMediaSourceId: source.id,
             maxWidth: 1280,
             maxHeight: 720,
-            frameRate: 15
+            frameRate: 24
           }
         };
         try {
@@ -467,7 +477,7 @@ export default function CallOverlay({ call, me, friends, onClose }) {
       } else {
         try {
           stream = await navigator.mediaDevices.getDisplayMedia({
-            video: { frameRate: { ideal: 15, max: 20 } },
+            video: { frameRate: { ideal: 24, max: 30 } },
             audio: { systemAudio: 'include', echoCancellation: false, noiseSuppression: false }
           });
         } catch {
@@ -482,13 +492,13 @@ export default function CallOverlay({ call, me, friends, onClose }) {
       // Si hay un filtro activo, localStream tiene el track del canvas; la
       // cámara real siempre queda en cameraRef para poder volver a ella.
       if (cameraRef.current?.readyState !== 'live') {
-        cameraRef.current = localStream?.getVideoTracks()[0] || null;
+        cameraRef.current = localStreamRef.current?.getVideoTracks()[0] || null;
       }
       screenRef.current = stream;
       // Si la fuente trae audio, viaja ese; si no, se mantiene el micrófono.
       const audio = systemAudio
         ? stream.getAudioTracks()
-        : (localStream?.getAudioTracks() || []);
+        : (localStreamRef.current?.getAudioTracks() || []);
       const next = new MediaStream([...audio, track]);
       await rtcRef.current?.replaceVideoTrack(track, next);
       setLocalStream(next);
@@ -525,8 +535,22 @@ export default function CallOverlay({ call, me, friends, onClose }) {
   function sendChat() {
     const text = chatText.trim();
     if (!text || !callId) return;
-    getSocket()?.emit('call:chat', { callId, text });
+    const socket = getSocket();
+    if (!socket?.connected) {
+      setError('Chat no disponible: sin conexión con el servidor.');
+      return;
+    }
+    socket.emit('call:chat', { callId, text }, (error, message) => {
+      if (error) {
+        setError(error.message || 'No se pudo enviar el mensaje.');
+        return;
+      }
+      if (message?.callId === callId) {
+        setChat((current) => [...current.filter((item) => item.id !== message.id), message].slice(-50));
+      }
+    });
     setChatText('');
+    setError('');
   }
 
   function invite() {

@@ -1,5 +1,5 @@
 {
-  "uiCode": 32,
-  "uiVersion": "1.31",
-  "notes": "Una sola versión para PC y celular: 1.31. Videollamadas con audio/video para todos y chat en la sala. El aviso de actualización llega una sola vez y no se repite en bucle. Tocá Actualizar."
+  "uiCode": 33,
+  "uiVersion": "1.32",
+  "notes": "Versión 1.32 para PC y celular: navegación con iconos Lucide, texto más legible, chat de la sala corregido y audio/video de llamadas más rápido. Tocá Actualizar."
 }

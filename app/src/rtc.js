@@ -93,7 +93,16 @@ export class RtcManager {
         if (sending.has(track)) continue;
         const sender = pc.addTrack(track, this.localStream);
         if (track.kind === 'video') this.videoSenders.set(id, sender);
-        if (track.kind === 'audio') this.audioSenders.set(id, sender);
+        if (track.kind === 'audio') {
+          this.audioSenders.set(id, sender);
+          try {
+            const params = sender.getParameters();
+            params.encodings = [{ maxBitrate: 48000, priority: 'high', networkPriority: 'high' }];
+            sender.setParameters(params).catch(() => {});
+          } catch {
+            /* Parámetros no soportados. */
+          }
+        }
       }
     }
     // El navegador dispara `onnegotiationneeded` cuando se agregan pistas.
@@ -148,13 +157,29 @@ export class RtcManager {
 
   _createPeer(id) {
     if (this.peers.has(id)) return this.peers.get(id);
-    const pc = new RTCPeerConnection({ iceServers: this.iceServers });
+    const pc = new RTCPeerConnection({
+      iceServers: this.iceServers,
+      iceCandidatePoolSize: 2,
+      bundlePolicy: 'max-bundle',
+      rtcpMuxPolicy: 'require',
+      iceTransportPolicy: 'all'
+    });
     this.peers.set(id, pc);
 
     for (const track of this.localStream?.getTracks() || []) {
       const sender = pc.addTrack(track, this.localStream);
       if (track.kind === 'video') this.videoSenders.set(id, sender);
-      if (track.kind === 'audio') this.audioSenders.set(id, sender);
+      if (track.kind === 'audio') {
+        this.audioSenders.set(id, sender);
+        // Voz en tiempo real: menos buffer implica menos retardo de ida y vuelta.
+        try {
+          const params = sender.getParameters();
+          params.encodings = [{ maxBitrate: 48000, priority: 'high', networkPriority: 'high' }];
+          sender.setParameters(params).catch(() => {});
+        } catch {
+          /* Parámetros no soportados: el navegador usa sus valores por defecto. */
+        }
+      }
     }
 
     pc.onicecandidate = (event) => {
