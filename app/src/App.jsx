@@ -255,13 +255,18 @@ export default function App() {
     if (found.force) localStorage.removeItem('nexus_dismissed_update');
     setUpdate(found);
     // En Android la descarga arranca sola, sin que el usuario tenga que esperar.
-    if (isNativeApp()) {
+    if (isNativeApp() && Number(localStorage.getItem('nexus_native_version')) < found.versionCode) {
       getPreparedUpdate().then((status) => {
         if (status?.versionCode >= found.versionCode && status?.ready) setUpdateReady(true);
       });
       prepareUpdate(found).then((status) => {
         if (status?.ready || status?.versionCode >= found.versionCode) setUpdateReady(Boolean(status?.ready));
       });
+    }
+    const nativeVersion = Number(localStorage.getItem('nexus_native_version')) || 0;
+    if (isNativeApp() && nativeVersion >= found.versionCode) {
+      setUpdate(null);
+      return;
     }
     if (found.force && Number(localStorage.getItem('nexus_native_update_notified')) < found.versionCode) {
       localStorage.setItem('nexus_native_update_notified', String(found.versionCode));
@@ -367,11 +372,26 @@ export default function App() {
     if (!socket) return undefined;
     const report = async () => {
       const native = await getNativeVersion();
-      if (native?.versionCode) socket.emit('app:version', { versionCode: native.versionCode });
+      if (native?.versionCode) {
+        socket.emit('app:version', { versionCode: native.versionCode });
+        localStorage.setItem('nexus_native_version', String(native.versionCode));
+      }
+    };
+    const onAck = (payload) => {
+      if (Number(payload?.versionCode) && Number(payload?.installed) >= Number(payload.versionCode)) {
+        localStorage.removeItem('nexus_dismissed_update');
+        localStorage.setItem('nexus_native_update_notified', String(payload.versionCode));
+        setUpdate(null);
+        setUpdateReady(false);
+      }
     };
     report();
     socket.on('connect', report);
-    return () => socket.off('connect', report);
+    socket.on('app:version:ack', onAck);
+    return () => {
+      socket.off('connect', report);
+      socket.off('app:version:ack', onAck);
+    };
   }, [token]);
 
   // Botón físico "atrás" y tecla Escape: mismo recorrido que una app nativa.

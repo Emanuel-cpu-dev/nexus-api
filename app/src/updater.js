@@ -18,13 +18,14 @@ export async function getNativeVersion() {
 
 export async function checkForUpdate() {
   const native = await getNativeVersion();
-  if (!native?.versionCode) return null;
+  const installed = Number(native?.versionCode) || Number(localStorage.getItem('nexus_native_version')) || 0;
+  if (!installed) return null;
 
   try {
     const response = await fetch(`${getServerUrl()}/api/app-version`, { cache: 'no-store' });
     if (!response.ok) return null;
     const remote = await response.json();
-    if (!remote.versionCode || remote.versionCode <= native.versionCode) return null;
+    if (!remote.versionCode || remote.versionCode <= installed) return null;
     return remote;
   } catch {
     return null;

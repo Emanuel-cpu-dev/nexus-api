@@ -162,6 +162,7 @@ export function setupSocket(io, release = {}) {
     socket.on('app:version', (payload) => {
       const version = Number(payload?.versionCode) || 0;
       socket.appVersion = version;
+      socket.emit('app:version:ack', { versionCode: targetVersion, installed: version });
       if (!forceUpdate) return;
       const state = updateState.get(myId) || { version: 0, timer: null };
       state.version = version;
