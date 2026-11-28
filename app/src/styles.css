@@ -765,6 +765,13 @@ p { margin: 6px 0 12px; }
 .invite-row { display: flex; gap: 8px; padding: 0 14px 12px; align-items: center; }
 .invite-row select { max-width: 320px; height: 70px; }
 .invite-limit { padding: 0 14px 10px; }
+.call-chat { margin: 0 14px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card-2); overflow: hidden; }
+.call-chat-title { padding: 8px 10px; font-size: 12px; font-weight: 700; border-bottom: 1px solid var(--line); }
+.call-chat-list { max-height: 132px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; }
+.call-chat-msg { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; line-height: 1.35; overflow-wrap: anywhere; }
+.call-chat-msg strong { color: var(--accent); }
+.call-chat-compose { display: flex; gap: 6px; padding: 8px 10px; border-top: 1px solid var(--line); }
+.call-chat-compose input { flex: 1; min-width: 0; }
 .call-mini { position: fixed; right: 16px; bottom: 18px; z-index: 70; display: flex; align-items: center; gap: 6px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 999px; background: rgba(12, 14, 22, .94); box-shadow: 0 12px 30px rgba(0, 0, 0, .45); backdrop-filter: blur(8px); }
 .call-mini-open { background: transparent; border: 0; color: var(--text); font-size: 12px; font-weight: 600; padding: 4px 6px; cursor: pointer; }
 /* 1x1 dentro del viewport: si se saca totalmente de pantalla, Android/WebView
@@ -981,6 +988,8 @@ p { margin: 6px 0 12px; }
   .call-header { padding: 12px; }
   .video-grid { grid-template-columns: 1fr; padding: 10px; }
   .video-tile { aspect-ratio: 4 / 3; }
+  .call-chat { margin: 0 10px 10px; }
+  .call-chat-list { max-height: 104px; }
   .invite-row { flex-direction: column; align-items: stretch; padding: 0 10px 10px; }
   .invite-row select { max-width: none; height: 60px; }
   .call-controls { padding: 10px; }

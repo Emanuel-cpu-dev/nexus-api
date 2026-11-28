@@ -323,6 +323,7 @@ export function setupSocket(io, release = {}) {
           peers: new Set([myId, ...ids]),
           accepted: new Set([myId]),
           video: payload?.video !== false,
+          chat: [],
           createdAt: now()
         };
         calls.set(callId, call);
@@ -357,6 +358,7 @@ export function setupSocket(io, release = {}) {
       }
       call.accepted.add(myId);
       joinCallRoom(callId, myId);
+      socket.emit('call:chat:history', { callId, messages: call.chat || [] });
       io.to(`call:${callId}`).emit('call:ready', {
         callId,
         hostId: call.hostId,

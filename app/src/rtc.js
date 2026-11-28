@@ -129,6 +129,22 @@ export class RtcManager {
     return this._enqueue(id, () => this._offer(id, iceRestart));
   }
 
+  // El participante mayor nunca ofrece: le pide al menor que renegocie. Así
+  // cada par tiene un único oferente y no pueden chocar dos offers.
+  _requestRenegotiation(id) {
+    if (this.destroyed || !this.peers.has(id)) return;
+    clearTimeout(this.negotiationTimers.get(id));
+    this.negotiationTimers.set(id, setTimeout(() => {
+      this.negotiationTimers.delete(id);
+      if (this.destroyed || !this.peers.has(id)) return;
+      this.socket?.emit('call:signal', {
+        to: id,
+        callId: this.callId,
+        data: { type: 'need-offer' }
+      });
+    }, 120));
+  }
+
   _createPeer(id) {
     if (this.peers.has(id)) return this.peers.get(id);
     const pc = new RTCPeerConnection({ iceServers: this.iceServers });
@@ -162,17 +178,22 @@ export class RtcManager {
       for (const track of incoming.getTracks()) {
         if (!merged.getTracks().some((existing) => existing.id === track.id)) merged.addTrack(track);
       }
-      const publish = () => this.onTrack(id, merged);
+      const publish = () => {
+        // Copia nueva: si llega una pista después (audio/video en eventos
+        // distintos), React/memo debe volver a renderizar el tile y el <audio>.
+        this.onTrack(id, new MediaStream(merged.getTracks()));
+      };
       publish();
       // Si la cámara se apagó y volvió, el navegador puede dejar el último frame
       // congelado hasta que la pista vuelve a emitir.
       event.track.onunmute = publish;
     };
 
-    // Cuando el micrófono/cámara se agrega después del answer, el navegador
-    // pide renegociar. Con el delay se agrupan los cambios y se evita que
-    // dos pares lancen offers simultáneos.
-    pc.onnegotiationneeded = () => this._scheduleOffer(id);
+    // Un solo oferente por par: el menor offers, el mayor pide renegociación.
+    pc.onnegotiationneeded = () => {
+      if (String(this.myId) < String(id)) this._scheduleOffer(id);
+      else this._requestRenegotiation(id);
+    };
 
     // NAT/4G: la señalización puede seguir viva aunque el media muera. Reactivamos
     // ICE en vez de dejar la cámara del otro congelada para siempre.
@@ -300,6 +321,11 @@ export class RtcManager {
       return;
     }
 
+    if (data.type === 'need-offer') {
+      if (String(this.myId) < String(from)) this._requestOffer(from);
+      return;
+    }
+
     // Offer y answer se aplican en cola: nunca dos señales a la vez para el
     // mismo par. Eso era lo que dejaba el audio cortado y saltaba el SSL role.
     return this._enqueue(from, () => this._handleSignal(from, data));
@@ -388,7 +414,8 @@ export class RtcManager {
         // No había cámara: compartir pantalla debe crear el sender y negociarlo.
         const added = pc.addTrack(track, this.localStream || new MediaStream([track]));
         this.videoSenders.set(id, added);
-        operations.push(this._requestOffer(id));
+        if (String(this.myId) < String(id)) operations.push(this._requestOffer(id));
+        else this._requestRenegotiation(id);
       }
       // Compartir una pestaña con audio debe reemplazar también el sender de
       // audio; si no, el otro sigue escuchando el micrófono viejo (o nada).

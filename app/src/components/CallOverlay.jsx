@@ -36,11 +36,12 @@ const RemoteAudio = memo(function RemoteAudio({ stream }) {
     element.addEventListener('loadeddata', retry);
     element.addEventListener('canplay', retry);
     const tracks = stream?.getAudioTracks?.() || [];
-    tracks.forEach((track) => { track.onunmute = retry; });
+    // addEventListener para no pisar el onunmute que usa RtcManager.
+    tracks.forEach((track) => track.addEventListener?.('unmute', retry));
     return () => {
       element.removeEventListener('loadeddata', retry);
       element.removeEventListener('canplay', retry);
-      tracks.forEach((track) => { track.onunmute = null; });
+      tracks.forEach((track) => track.removeEventListener?.('unmute', retry));
     };
   }, [stream]);
   return <audio ref={ref} autoPlay playsInline data-remote="1" />;
@@ -91,6 +92,8 @@ export default function CallOverlay({ call, me, friends, onClose }) {
   const [minimized, setMinimized] = useState(false);
   const [filter, setFilter] = useState('natural');
   const [blur, setBlur] = useState(0);
+  const [chat, setChat] = useState([]);
+  const [chatText, setChatText] = useState('');
   const [hostId, setHostId] = useState(call?.hostId || call?.from?.id || null);
   const [error, setError] = useState('');
   const rtcRef = useRef(null);
@@ -288,8 +291,10 @@ export default function CallOverlay({ call, me, friends, onClose }) {
       const ids = payload.peers || [];
       if (payload.hostId) setHostId(payload.hostId);
       setPeerIds(ids);
+      // syncPeers ya crea las conexiones nuevas y dispara onnegotiationneeded
+      // cuando hay pistas pendientes. Llamar a renegotiate acá generaba offers
+      // duplicados y dejaba a dos participantes sin audio/video.
       rtcRef.current?.syncPeers(ids);
-      rtcRef.current?.renegotiate();
     }
     function onLeft(payload) {
       if (payload?.callId !== callId || !payload.userId) return;
@@ -314,16 +319,28 @@ export default function CallOverlay({ call, me, friends, onClose }) {
     function onEnded(payload) {
       if (!payload || payload.callId === callId) onClose();
     }
+    function onChat(message) {
+      if (message?.callId !== callId) return;
+      setChat((current) => [...current, message].slice(-50));
+    }
+    function onChatHistory(payload) {
+      if (payload?.callId !== callId) return;
+      setChat(payload.messages || []);
+    }
 
     socket.on('call:invite', onInvite);
     socket.on('call:ready', onReady);
     socket.on('call:left', onLeft);
     socket.on('call:ended', onEnded);
+    socket.on('call:chat', onChat);
+    socket.on('call:chat:history', onChatHistory);
     return () => {
       socket.off('call:invite', onInvite);
       socket.off('call:ready', onReady);
       socket.off('call:left', onLeft);
       socket.off('call:ended', onEnded);
+      socket.off('call:chat', onChat);
+      socket.off('call:chat:history', onChatHistory);
     };
   }, [callId, onClose]);
 
@@ -505,6 +522,13 @@ export default function CallOverlay({ call, me, friends, onClose }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active, peerIds.length]);
 
+  function sendChat() {
+    const text = chatText.trim();
+    if (!text || !callId) return;
+    getSocket()?.emit('call:chat', { callId, text });
+    setChatText('');
+  }
+
   function invite() {
     if (!selected.length) return;
     getSocket()?.emit('call:invite', { callId, to: selected, video: call?.video !== false }, (response) => {
@@ -588,6 +612,30 @@ export default function CallOverlay({ call, me, friends, onClose }) {
         {error && <div className="error-box">{error}</div>}
 
         <div className="video-grid">{tiles}</div>
+
+        <div className="call-chat">
+          <div className="call-chat-title">💬 Chat de la sala</div>
+          <div className="call-chat-list">
+            {chat.length === 0 && <div className="tiny muted">Escribí a todos los que están en la llamada.</div>}
+            {chat.map((message, index) => (
+              <div key={`${message.at || ''}-${index}`} className="call-chat-msg">
+                <strong>{message.user?.displayName || nameOf(message.from) || 'Participante'}</strong>
+                <span>{message.text}</span>
+              </div>
+            ))}
+          </div>
+          <div className="call-chat-compose">
+            <input
+              type="text"
+              value={chatText}
+              placeholder="Mensaje a la sala…"
+              maxLength={500}
+              onChange={(event) => setChatText(event.target.value)}
+              onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); sendChat(); } }}
+            />
+            <button type="button" className="primary small" disabled={!chatText.trim()} onClick={sendChat}>Enviar</button>
+          </div>
+        </div>
 
         <div className="invite-row">
           <select

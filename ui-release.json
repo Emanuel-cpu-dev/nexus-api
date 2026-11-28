@@ -1,5 +1,5 @@
 {
-  "uiCode": 29,
-  "uiVersion": "1.28",
-  "notes": "Videollamadas estables con 3 o más personas: corregido el error de negociación (answer duplicada y conflicto de rol SSL) para que el audio llegue siempre. Incluye historias, muro de amigos, noticias reales y horóscopo en Aries. Tocá Actualizar."
+  "uiCode": 30,
+  "uiVersion": "1.29",
+  "notes": "Videollamadas con audio y video para todos: un solo oferente por par y streams que se actualizan al llegar cada pista. La sala tiene chat para escribir a todos. Incluye historias, muro de amigos, noticias reales y horóscopo en Aries. Tocá Actualizar."
 }
