@@ -1,7 +1,7 @@
 {
-  "versionCode": 31,
-  "versionName": "1.35",
+  "versionCode": 32,
+  "versionName": "1.36",
   "force": true,
-  "notes": "Versión 1.35: el ícono de Heph muestra el número de mensajes, avisos y solicitudes pendientes, como LinkedIn. Login con usuario y contraseña; llamadas y chat siguen igual.",
+  "notes": "Versión 1.36: el número de mensajes, avisos y solicitudes aparece sobre el ícono aunque la app esté minimizada, como WhatsApp o LinkedIn. Login con usuario y contraseña; llamadas y chat siguen igual.",
   "apkUrl": "/Nexus.apk"
 }

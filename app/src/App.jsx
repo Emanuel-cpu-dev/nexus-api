@@ -119,6 +119,9 @@ export default function App() {
 
   useEffect(() => {
     setAppBadge(token ? pendingCount : 0);
+    // Sin cambiar el .exe, el título de la ventana se ve en la barra de tareas
+    // de Windows: "(2) Heph" cuando hay pendientes.
+    try { document.title = token && pendingCount ? `(${pendingCount}) Heph` : 'Heph'; } catch { /* sin DOM */ }
   }, [pendingCount, token]);
 
   const contentRef = useRef(null);

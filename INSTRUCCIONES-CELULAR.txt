@@ -12,16 +12,16 @@ HEPH EN ANDROID
 Es la misma cuenta de siempre: no hay que registrarse de nuevo. Si alguien nuevo quiere entrar, toca "Crear cuenta" y usa usuario y contraseña: ya no hace falta Google ni código por correo.
 La interfaz se actualiza sola desde Render; no hace falta pasar otra APK cuando hagamos cambios de pantalla.
 Cuando haya una APK nueva, la app la baja sola en segundo plano y avisa cuando esta lista. Tocá "Instalar" o la notificacion y Android abre el instalador (siempre pide confirmacion).
-La actualizacion 1.35 (v31) es la ultima y es obligatoria: ademas del cartel, llega una notificacion al celular una sola vez. No se repite en bucle y no hay versiones intermedias: siempre se ofrece la 1.35.
+La actualizacion 1.36 (v32) es la ultima y es obligatoria: ademas del cartel, llega una notificacion al celular una sola vez. No se repite en bucle y no hay versiones intermedias: siempre se ofrece la 1.36.
 Esta version abre la interfaz nueva del celular (noticias de Argentina y Mundo, muros de amigos, historias con video) y trae el audio/video de las videollamadas corregido y el chat dentro de la sala.
 Si ya tenes una version anterior, no hace falta el link: el cartel de actualizar aparece solo y baja la APK en segundo plano. Cuando instalas, el cartel y la notificacion se van solos apenas volves a la app, aunque Android no haya reconectado.
 El link de descarga es solo para instalar por primera vez o si alguien quedo en una version sin actualizador.
-Version actual: 1.35 (v31, actualizador incluido).
+Version actual: 1.36 (v32, actualizador incluido).
 Recordarme viene activado: al abrir la app entrás solo, en el celular y en la PC.
 Llegan avisos con sonido y vibracion de mensajes, llamadas y menciones aunque no tengas la app abierta.
 Al tocar un aviso se abre directamente el chat, la llamada o la publicacion donde te mencionaron.
 Escribi @ en una publicacion o en el pie de una foto para etiquetar: al otro le llega el aviso. Los MG y las menciones estan en el menu 🔔 Avisos. Al abrir Avisos se marcan leidos y el numero desaparece, como en Instagram.
-El icono de Heph muestra un numero con todo lo que tengas pendiente (mensajes sin leer, avisos y solicitudes de amistad), como LinkedIn. El numero se actualiza solo apenas lees o contestas. Segun el celular, el fabricante puede mostrar o no el badge en la pantalla de inicio.
+El icono de Heph muestra un numero con todo lo que tengas pendiente (mensajes sin leer, avisos y solicitudes de amistad), como LinkedIn. El numero aparece aunque tengas la app minimizada y se actualiza solo apenas lees o contestas. Segun el celular, el fabricante puede mostrar o no el badge en la pantalla de inicio: si no aparece, activa "Badge de aplicacion" o "Punto de notificacion" para Heph en Ajustes.
 En el chat podes mandar fotos de la galeria o sacarlas con la camara. Si activas "Una sola vez", el otro la ve una unica vez y despues no queda la URL.
 En Inicio podes publicar una historia (foto o video, se borra en 24 h) y tocar "Ver quién la vio" para ver la lista.
 En las publicaciones podes sacar la foto con la camara. En las videollamadas podes elegir filtro y desenfoque; el otro participante ve el resultado.

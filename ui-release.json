@@ -1,5 +1,5 @@
 {
-  "uiCode": 36,
-  "uiVersion": "1.35",
-  "notes": "Versión 1.35: el ícono de Heph muestra un número con los mensajes, avisos y solicitudes pendientes, en PC y celular. Todo lo demás sigue igual."
+  "uiCode": 37,
+  "uiVersion": "1.36",
+  "notes": "Versión 1.36: el número de avisos aparece también en el ícono, incluso con la app minimizada. En PC se suma el número al título de la ventana. Todo lo demás sigue igual."
 }

@@ -100,6 +100,7 @@ function applyBadge(value) {
   badgeCount = count;
   try { app.setBadgeCount(count); } catch { /* plataformas sin badge de app */ }
   if (!mainWindow || mainWindow.isDestroyed()) return;
+  try { mainWindow.setTitle(count ? `(${count}) Heph` : 'Heph'); } catch { /* sin ventana */ }
   if (!count) {
     mainWindow.setOverlayIcon(null, '');
     return;
@@ -213,6 +214,8 @@ function createWindow() {
   // ready-to-show no siempre llega cuando la ventana ya se muestra: usamos
   // did-finish-load y un respaldo por tiempo para que el cartel aparezca igual.
   mainWindow.webContents.once('did-finish-load', askShortcut);
+  // La página puede cambiar el título al cargar: reponemos el contador después.
+  mainWindow.webContents.on('did-finish-load', () => applyBadge(badgeCount));
   setTimeout(askShortcut, 2500);
 
   if (app.isPackaged) {

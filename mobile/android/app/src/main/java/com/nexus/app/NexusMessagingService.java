@@ -54,14 +54,15 @@ public class NexusMessagingService extends Service {
     private static final String CH_MESSAGES_SILENT = "nexus_messages_silent";
     private static final String CH_CALLS_SILENT = "nexus_calls_silent";
     private static final String CH_UPDATES = "nexus_updates";
+    private static final String CH_BADGE = "nexus_badge";
     private static final String ACTION_UPDATE = "com.nexus.app.UPDATE";
     private static final int UPDATE_NOTIFICATION_ID = 4000;
+    private static final int BADGE_NOTIFICATION_ID = 4500;
     private static final int FOREGROUND_NOTIFICATION_ID = 1000;
     private static final long UPDATE_INTERVAL = 15 * 60 * 1000;
     // La interfaz informa cuántas cosas tiene pendientes y Android lo muestra
     // sobre el ícono usando el número de la notificación en primer plano.
     private static final AtomicInteger pendingBadge = new AtomicInteger(0);
-    private static NexusMessagingService running = null;
 
     private final AtomicInteger notificationId = new AtomicInteger(2000);
     private final Map<String, Integer> callNotifications = new ConcurrentHashMap<>();
@@ -80,7 +81,6 @@ public class NexusMessagingService extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
-        running = this;
         createChannels();
         startForeground(FOREGROUND_NOTIFICATION_ID, foregroundNotification(this));
     }
@@ -116,7 +116,6 @@ public class NexusMessagingService extends Service {
 
     @Override
     public void onDestroy() {
-        running = null;
         handler.removeCallbacks(updateCheck);
         if (socket != null) socket.disconnect();
         socket = null;
@@ -208,40 +207,74 @@ public class NexusMessagingService extends Service {
         updates.enableVibration(true);
         updates.setVibrationPattern(new long[]{0, 200, 120, 200});
 
+        // Canal separado para el número del ícono: así el launcher lo muestra
+        // aunque la app esté minimizada y la notificación en primer plano sea silenciosa.
+        NotificationChannel badge = new NotificationChannel(
+                CH_BADGE, "Número en el ícono", NotificationManager.IMPORTANCE_LOW);
+        badge.setShowBadge(true);
+        badge.setSound(null, null);
+        badge.enableVibration(false);
+
         manager.createNotificationChannels(Arrays.asList(
-                foreground, messages, social, calls, messagesSilent, callsSilent, updates));
+                foreground, messages, social, calls, messagesSilent, callsSilent, updates, badge));
     }
 
     private static Notification foregroundNotification(Context context) {
         PendingIntent open = openApp(context, null, null, null, 0);
-        int count = pendingBadge.get();
-        NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CH_FOREGROUND)
+        return new NotificationCompat.Builder(context, CH_FOREGROUND)
                 .setContentTitle("Heph activo")
-                .setContentText(count > 0
-                        ? count + " avisos pendientes · Tocá para abrir"
-                        : "Avisos de mensajes y llamadas encendidos")
+                .setContentText("Avisos de mensajes y llamadas encendidos")
                 .setSmallIcon(android.R.drawable.ic_dialog_info)
                 .setContentIntent(open)
                 .setOngoing(true)
-                .setPriority(NotificationCompat.PRIORITY_LOW);
-        if (count > 0) builder.setNumber(count);
-        return builder.build();
+                .setPriority(NotificationCompat.PRIORITY_LOW)
+                .build();
     }
 
-    // Actualiza el número que los launchers muestran sobre el ícono de Heph.
-    static void setBadgeCount(Context context, int count) {
-        int safe = Math.max(0, Math.min(count, 99));
-        pendingBadge.set(safe);
-        if (running == null) return;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-                && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
-                != PackageManager.PERMISSION_GRANTED) return;
+    private static boolean canNotify(Context context) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return true;
+        return ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
+                == PackageManager.PERMISSION_GRANTED;
+    }
+
+    // Notificación dedicada solo para el número del ícono. Varios launchers no
+    // muestran badge si el número viene de la notificación permanente del servicio.
+    private static void refreshBadge(Context context) {
+        if (!canNotify(context)) return;
+        int count = pendingBadge.get();
+        NotificationManagerCompat manager = NotificationManagerCompat.from(context);
+        if (count <= 0) {
+            manager.cancel(BADGE_NOTIFICATION_ID);
+            return;
+        }
         try {
-            NotificationManagerCompat.from(context).notify(
-                    FOREGROUND_NOTIFICATION_ID, foregroundNotification(context));
+            Notification notification = new NotificationCompat.Builder(context, CH_BADGE)
+                    .setContentTitle("Heph")
+                    .setContentText(count + " avisos pendientes")
+                    .setNumber(count)
+                    .setSmallIcon(android.R.drawable.stat_notify_chat)
+                    .setContentIntent(openApp(context, null, null, null, BADGE_NOTIFICATION_ID))
+                    .setCategory(Notification.CATEGORY_STATUS)
+                    .setOngoing(true)
+                    .setAutoCancel(false)
+                    .setPriority(NotificationCompat.PRIORITY_LOW)
+                    .build();
+            manager.notify(BADGE_NOTIFICATION_ID, notification);
         } catch (Exception ignored) {
             // Un launcher que no soporte badges no debe afectar a la app.
         }
+    }
+
+    // La interfaz fija el total exacto; el servicio suma avisos aunque la app
+    // esté minimizada y el WebView no esté rindiendo.
+    static void setBadgeCount(Context context, int count) {
+        pendingBadge.set(Math.max(0, Math.min(count, 99)));
+        refreshBadge(context);
+    }
+
+    private static void bumpBadge(Context context) {
+        pendingBadge.set(Math.min(99, pendingBadge.get() + 1));
+        refreshBadge(context);
     }
 
     private PendingIntent openApp(String fromId, String callId, int requestCode) {
@@ -303,6 +336,7 @@ public class NexusMessagingService extends Service {
                 builder.setVibrate(new long[]{0, 180, 120, 180});
             }
             show(id, builder.build());
+            bumpBadge(this);
         } catch (Exception ignored) {
             // Un paquete malformado no debe tumbar el servicio.
         }
@@ -492,6 +526,7 @@ public class NexusMessagingService extends Service {
                 builder.setSound(defaultSound(RingtoneManager.TYPE_NOTIFICATION));
             }
             show(id, builder.build());
+            bumpBadge(this);
         } catch (Exception ignored) {
             // Ignorar.
         }
@@ -524,6 +559,7 @@ public class NexusMessagingService extends Service {
                 builder.setVibrate(new long[]{0, 180, 120, 180});
             }
             show(id, builder.build());
+            bumpBadge(this);
         } catch (Exception ignored) {
             // Un paquete malformado no debe tumbar el servicio.
         }
