@@ -1126,3 +1126,18 @@ p { margin: 6px 0 12px; }
 .news-line { height: 10px; border-radius: 5px; background: var(--line); margin: 7px 0; }
 .news-line.short { width: 78%; }
 .news-line.tiny-line { width: 45%; height: 7px; }
+
+/* Legibilidad exclusiva de PC. El celular no recibe la clase .pc-ui. */
+.pc-ui { --muted: #b9bece; }
+.pc-ui .tiny,
+.pc-ui .hint,
+.pc-ui .sidebar-section-title,
+.pc-ui .news-summary,
+.pc-ui .toast-body,
+.pc-ui .video-label { font-size: 13px; line-height: 1.45; }
+.pc-ui .reaction-item small,
+.pc-ui .zodiac-page { font-size: 12px; }
+.pc-ui .settings-field,
+.pc-ui .auth-card label,
+.pc-ui .auth-divider { font-size: 13px; }
+.pc-ui .call-chat-msg { font-size: 13px; line-height: 1.45; }

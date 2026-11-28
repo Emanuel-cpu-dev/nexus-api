@@ -222,6 +222,13 @@ export default function App() {
     };
   }, []);
 
+  // Ajustes de legibilidad exclusivos de escritorio. En Android no se agrega
+  // la clase y la interfaz sigue exactamente igual.
+  useEffect(() => {
+    document.body.classList.toggle('pc-ui', !isNativeApp());
+    return () => document.body.classList.remove('pc-ui');
+  }, []);
+
   // La PC abre la UI desde Render: avisamos si hay versión nueva y recargamos.
   useEffect(() => {
     let cancelled = false;
