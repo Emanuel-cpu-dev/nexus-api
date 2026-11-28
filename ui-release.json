@@ -1,5 +1,5 @@
 {
-  "uiCode": 33,
-  "uiVersion": "1.32",
-  "notes": "Versión 1.32 para PC y celular: navegación con iconos Lucide, texto más legible, chat de la sala corregido y audio/video de llamadas más rápido. Tocá Actualizar."
+  "uiCode": 34,
+  "uiVersion": "1.33",
+  "notes": "Versión 1.33: registro e ingreso con usuario y contraseña, sin Google ni correo. En el celular la APK se descarga en segundo plano y al entrar aparece Instalar. Todo lo demás sigue igual."
 }

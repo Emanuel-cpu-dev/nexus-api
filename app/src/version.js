@@ -1,4 +1,4 @@
 // Debe coincidir con ui-release.json. Al subirlo, la app de escritorio ve
 // una versión nueva y ofrece recargar la interfaz sin descargar otro .exe.
-export const UI_CODE = 33;
-export const UI_VERSION = '1.32';
+export const UI_CODE = 34;
+export const UI_VERSION = '1.33';
