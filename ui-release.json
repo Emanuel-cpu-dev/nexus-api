@@ -1,5 +1,5 @@
 {
-  "uiCode": 26,
-  "uiVersion": "1.25",
-  "notes": "Historias: se pueden agregar fotos y videos de hasta 50 MB, se cierran con animación al terminar el último de cada autor y el título HEPH ·conectados· queda fijo arriba. El horóscopo abre en Aries 1/12. Ahora podés publicar en el muro de tus amigos. Nuevas secciones de noticias reales: Noticias de Argentina y NOTICIAS MUNDIALES."
+  "uiCode": 27,
+  "uiVersion": "1.26",
+  "notes": "Actualización de la interfaz: historias con foto/video, cierre animado por autor, título HEPH ·conectados· fijo, horóscopo en Aries, muros de amigos y noticias reales de Argentina y Mundo. Tocá Actualizar para verla en la PC o en el celular; no hay que descargar nada."
 }

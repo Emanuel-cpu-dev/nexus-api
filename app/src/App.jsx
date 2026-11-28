@@ -230,12 +230,21 @@ export default function App() {
       if (!cancelled && found) setUiUpdate(found);
     };
     check();
-    const timer = setInterval(check, 5 * 60 * 1000);
-    document.addEventListener('visibilitychange', check);
+    // Si Render está despertando o la URL del servidor se completa al entrar,
+    // el primer intento puede fallar: reintentamos rápido y luego cada minuto.
+    const quick = [2000, 10000].map((delay) => setTimeout(check, delay));
+    const timer = setInterval(check, 60 * 1000);
+    const onVisible = () => { if (!document.hidden) check(); };
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', onVisible);
+    window.addEventListener('online', check);
     return () => {
       cancelled = true;
+      quick.forEach(clearTimeout);
       clearInterval(timer);
-      document.removeEventListener('visibilitychange', check);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', onVisible);
+      window.removeEventListener('online', check);
     };
   }, []);
 

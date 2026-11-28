@@ -36,7 +36,15 @@ app.get('/uploads/:filename', (req, res) => {
     if (error && !res.headersSent) res.status(404).end();
   });
 });
-app.use(express.static(uiDir));
+// El index cambia en cada versión de la interfaz: nunca debe quedar en caché,
+// sobre todo en el WebView de Android. Los assets llevan hash en el nombre y
+// sí pueden cachearse sin problema.
+function sendIndex(res) {
+  res.setHeader('Cache-Control', 'no-store, max-age=0, must-revalidate');
+  return res.sendFile(join(uiDir, 'index.html'));
+}
+app.use(express.static(uiDir, { index: false, maxAge: '1y', immutable: true }));
+app.get('/', (req, res) => sendIndex(res));
 
 // APK de Android: se sirve con el MIME correcto para que el celular la descargue
 // como aplicación y no como un archivo sin tipo desde WhatsApp.
@@ -125,7 +133,7 @@ const io = new Server(httpServer, {
 app.use('/api', createRoutes(io));
 setupSocket(io, readRelease());
 
-app.get('*', (req, res) => res.sendFile(join(uiDir, 'index.html')));
+app.get('*', (req, res) => sendIndex(res));
 
 httpServer.listen(port, '0.0.0.0', () => {
   console.log(`Nexus API lista en http://0.0.0.0:${port} (PUBLIC_URL=${publicUrl})`);
