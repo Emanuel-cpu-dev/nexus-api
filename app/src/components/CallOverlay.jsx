@@ -520,7 +520,7 @@ export default function CallOverlay({ call, me, friends, onClose }) {
     const timer = setTimeout(() => enableRemoteAudio(), 400);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active, peerIds.length]);
+  }, [active, peerIds.length, remoteStreams]);
 
   function sendChat() {
     const text = chatText.trim();

@@ -388,7 +388,10 @@ export function setupSocket(io, release = {}) {
     socket.on('call:signal', (payload) => {
       const callId = payload?.callId;
       const to = payload?.to;
-      if (!calls.has(callId) || !to) return;
+      const call = calls.get(callId);
+      // Solo quien ya aceptó puede negociar: evita offers de invitados que
+      // todavía no abrieron su cámara y dejan la sala a medias.
+      if (!call || !to || !call.accepted.has(myId) || !call.accepted.has(to)) return;
       io.to(`user:${to}`).emit('call:signal', {
         from: myId,
         callId,

@@ -1,5 +1,5 @@
 {
-  "uiCode": 30,
-  "uiVersion": "1.29",
-  "notes": "Videollamadas con audio y video para todos: un solo oferente por par y streams que se actualizan al llegar cada pista. La sala tiene chat para escribir a todos. Incluye historias, muro de amigos, noticias reales y horóscopo en Aries. Tocá Actualizar."
+  "uiCode": 31,
+  "uiVersion": "1.30",
+  "notes": "Videollamadas: un solo oferente por par, reintento de audio/video al llegar cada pista y chat en la sala. Además se corrige el bucle de actualización de la APK. Tocá Actualizar."
 }

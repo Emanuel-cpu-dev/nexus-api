@@ -68,6 +68,7 @@ export class RtcManager {
         clearTimeout(this.recoverTimers.get(id));
         this.recoverTimers.delete(id);
         this.connectionRetries.delete(id);
+        this.queues.delete(id);
       }
     }
 
@@ -272,6 +273,7 @@ export class RtcManager {
             /* El navegador no soporta rollback: se conserva la oferta anterior. */
           }
           this.offerRetries.set(id, attempt + 1);
+          this.offerTimers.delete(id);
           this._requestOffer(id, true);
         }, 6000));
       }
@@ -281,7 +283,7 @@ export class RtcManager {
       this.offering.delete(id);
       if (this.reoffer.has(id)) {
         this.reoffer.delete(id);
-        this._offer(id);
+        this._requestOffer(id);
       }
     }
   }
@@ -338,7 +340,7 @@ export class RtcManager {
         if (!description?.sdp) return;
         const pc = this._createPeer(from);
         const seq = Number(data.seq) || 0;
-        if (seq && seq <= (this.remoteOfferSeqs.get(from) || 0)) return;
+        if (seq && seq < (this.remoteOfferSeqs.get(from) || 0)) return;
         if (pc.signalingState === 'stable' && this.remoteDescriptions.get(from) === description.sdp) return;
 
         clearTimeout(this.offerTimers.get(from));
@@ -373,7 +375,7 @@ export class RtcManager {
         });
         if (this.reoffer.has(from)) {
           this.reoffer.delete(from);
-          this._offer(from);
+          this._requestOffer(from);
         }
         return;
       }
@@ -394,7 +396,7 @@ export class RtcManager {
         await this._flush(from, pc);
         if (this.reoffer.has(from)) {
           this.reoffer.delete(from);
-          this._offer(from);
+          this._requestOffer(from);
         }
       }
     } catch (error) {
