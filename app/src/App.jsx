@@ -4,7 +4,8 @@ import { getServerUrl } from './config.js';
 import { connectSocket, disconnectSocket, getSocket } from './socket.js';
 import {
   configureNative, stopNative, consumeNativeOpen, onNativeOpen, showNativeUpdate, isNative,
-  registerBack, onAndroidBack, exitApp, startNativeLocation, stopNativeLocation, onNativeLocation
+  registerBack, onAndroidBack, exitApp, startNativeLocation, stopNativeLocation, onNativeLocation,
+  setAppBadge
 } from './native.js';
 import Auth from './components/Auth.jsx';
 import Sidebar from './components/Sidebar.jsx';
@@ -107,6 +108,19 @@ export default function App() {
   const [updating, setUpdating] = useState(false);
   const [updateReady, setUpdateReady] = useState(false);
   const [uiUpdate, setUiUpdate] = useState(null);
+
+  // Contador del ícono (PC y celular): mensajes sin leer + avisos + solicitudes.
+  const pendingCount = useMemo(() => {
+    const messages = Object.values(unread || {}).reduce((total, value) => total + (Number(value) || 0), 0);
+    const notices = (Number(noticeCounts?.likes) || 0) + (Number(noticeCounts?.mentions) || 0);
+    const requests = Array.isArray(incoming) ? incoming.length : 0;
+    return Math.min(99, messages + notices + requests);
+  }, [unread, noticeCounts, incoming]);
+
+  useEffect(() => {
+    setAppBadge(token ? pendingCount : 0);
+  }, [pendingCount, token]);
+
   const contentRef = useRef(null);
   const pullRef = useRef(0);
   const refreshingRef = useRef(false);

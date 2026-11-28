@@ -91,6 +91,12 @@ public class NexusNotifyPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void setBadgeCount(PluginCall call) {
+        NexusMessagingService.setBadgeCount(getContext(), call.getInt("count", 0));
+        call.resolve();
+    }
+
+    @PluginMethod
     public void configure(PluginCall call) {
         Context context = getContext();
         String token = call.getString("token", "");

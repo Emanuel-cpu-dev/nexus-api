@@ -1,6 +1,7 @@
-const { app, BrowserWindow, dialog, ipcMain, shell, desktopCapturer } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain, shell, desktopCapturer, nativeImage } = require('electron');
 const fs = require('node:fs');
 const path = require('path');
+const zlib = require('node:zlib');
 
 // La interfaz se sirve desde Render: así cualquier cambio llega sin reenviar el .exe.
 // REBUILD-CON-URL.ps1 actualiza esta constante si la URL pública cambiara.
@@ -8,6 +9,104 @@ const REMOTE_UI_URL = 'https://nexus-api-cdxi.onrender.com/';
 
 let mainWindow = null;
 let shortcutChecked = false;
+
+// Badge del ícono: dibujamos el número sobre un PNG en memoria para no depender
+// de archivos ni de librerías extra en el paquete portable.
+const BADGE_FONT = {
+  '0': ['111', '101', '101', '101', '111'],
+  '1': ['010', '110', '010', '010', '111'],
+  '2': ['111', '001', '111', '100', '111'],
+  '3': ['111', '001', '111', '001', '111'],
+  '4': ['101', '101', '111', '001', '001'],
+  '5': ['111', '100', '111', '001', '111'],
+  '6': ['111', '100', '111', '101', '111'],
+  '7': ['111', '001', '010', '010', '010'],
+  '8': ['111', '101', '111', '101', '111'],
+  '9': ['111', '101', '111', '001', '111']
+};
+const CRC_TABLE = Array.from({ length: 256 }, (_, index) => {
+  let value = index;
+  for (let bit = 0; bit < 8; bit += 1) value = value & 1 ? 0xedb88320 ^ (value >>> 1) : value >>> 1;
+  return value >>> 0;
+});
+
+function crc32(buffer) {
+  let value = 0xffffffff;
+  for (const byte of buffer) value = CRC_TABLE[(value ^ byte) & 0xff] ^ (value >>> 8);
+  return (value ^ 0xffffffff) >>> 0;
+}
+
+function pngChunk(type, data) {
+  const head = Buffer.alloc(8);
+  head.writeUInt32BE(data.length, 0);
+  head.write(type, 4, 'ascii');
+  const tail = Buffer.alloc(4);
+  tail.writeUInt32BE(crc32(Buffer.concat([Buffer.from(type, 'ascii'), data])), 0);
+  return Buffer.concat([head, data, tail]);
+}
+
+function badgePng(count) {
+  const size = 32;
+  const text = String(Math.min(count, 99));
+  const glyphWidth = 9;
+  const gap = 2;
+  const textWidth = text.length * glyphWidth + (text.length - 1) * gap;
+  const startX = Math.floor((size - textWidth) / 2);
+  const startY = 8;
+  const raw = Buffer.alloc(size * (1 + size * 4));
+  for (let y = 0; y < size; y += 1) {
+    const row = y * (1 + size * 4);
+    raw[row] = 0;
+    for (let x = 0; x < size; x += 1) {
+      const dx = x - 15.5;
+      const dy = y - 15.5;
+      const inside = dx * dx + dy * dy <= 15 * 15;
+      let white = false;
+      if (inside && y >= startY && y < startY + 15) {
+        for (let charIndex = 0; charIndex < text.length && !white; charIndex += 1) {
+          const glyph = BADGE_FONT[text[charIndex]] || [];
+          const gx = x - startX - charIndex * (glyphWidth + gap);
+          const gy = y - startY;
+          if (gx >= 0 && gx < glyphWidth && gy >= 0 && gy < 15) {
+            white = glyph[Math.floor(gy / 3)]?.[Math.floor(gx / 3)] === '1';
+          }
+        }
+      }
+      const offset = row + 1 + x * 4;
+      raw[offset] = inside ? (white ? 255 : 199) : 0;
+      raw[offset + 1] = inside ? (white ? 255 : 35) : 0;
+      raw[offset + 2] = inside ? (white ? 255 : 48) : 0;
+      raw[offset + 3] = inside ? 255 : 0;
+    }
+  }
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(size, 0);
+  ihdr.writeUInt32BE(size, 4);
+  ihdr[8] = 8;
+  ihdr[9] = 6;
+  return Buffer.concat([
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    pngChunk('IHDR', ihdr),
+    pngChunk('IDAT', zlib.deflateSync(raw)),
+    pngChunk('IEND', Buffer.alloc(0))
+  ]);
+}
+
+const badgeImages = new Map();
+let badgeCount = 0;
+
+function applyBadge(value) {
+  const count = Math.max(0, Math.min(Number(value) || 0, 99));
+  badgeCount = count;
+  try { app.setBadgeCount(count); } catch { /* plataformas sin badge de app */ }
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  if (!count) {
+    mainWindow.setOverlayIcon(null, '');
+    return;
+  }
+  if (!badgeImages.has(count)) badgeImages.set(count, nativeImage.createFromBuffer(badgePng(count)));
+  mainWindow.setOverlayIcon(badgeImages.get(count), `${count} avisos pendientes`);
+}
 
 // En Windows la barra de tareas toma el icono de la ventana y el AppUserModelId.
 // Sin esto, Windows muestra el icono genérico de Electron.
@@ -106,6 +205,8 @@ function createWindow() {
     }
   });
 
+  if (badgeCount) applyBadge(badgeCount);
+
   const askShortcut = () => {
     if (mainWindow && !mainWindow.isDestroyed()) maybeAskShortcut().catch(() => {});
   };
@@ -145,6 +246,11 @@ if (!gotLock) {
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();
+});
+
+ipcMain.handle('set-badge', async (event, count) => {
+  applyBadge(count);
+  return true;
 });
 
 ipcMain.handle('get-sources', async () => {

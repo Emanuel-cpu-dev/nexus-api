@@ -8,6 +8,17 @@ export function isNative() {
   return Capacitor.getPlatform() !== 'web';
 }
 
+// Número que aparece sobre el ícono: PC (overlay de la barra de tareas) y
+// celular (badge del launcher de Android). 0 lo quita.
+export async function setAppBadge(count) {
+  const value = Math.max(0, Math.min(Number(count) || 0, 99));
+  if (typeof window !== 'undefined' && window.electronAPI?.setBadge) {
+    try { await window.electronAPI.setBadge(value); } catch { /* PC viejo sin el método */ }
+  }
+  if (!isNative()) return;
+  try { await NexusNative.setBadgeCount({ count: value }); } catch { /* APK vieja sin el método */ }
+}
+
 export async function configureNative(options) {
   if (!isNative()) return;
   try {

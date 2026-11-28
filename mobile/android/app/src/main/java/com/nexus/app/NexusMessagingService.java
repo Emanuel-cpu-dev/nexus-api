@@ -56,7 +56,12 @@ public class NexusMessagingService extends Service {
     private static final String CH_UPDATES = "nexus_updates";
     private static final String ACTION_UPDATE = "com.nexus.app.UPDATE";
     private static final int UPDATE_NOTIFICATION_ID = 4000;
+    private static final int FOREGROUND_NOTIFICATION_ID = 1000;
     private static final long UPDATE_INTERVAL = 15 * 60 * 1000;
+    // La interfaz informa cuántas cosas tiene pendientes y Android lo muestra
+    // sobre el ícono usando el número de la notificación en primer plano.
+    private static final AtomicInteger pendingBadge = new AtomicInteger(0);
+    private static NexusMessagingService running = null;
 
     private final AtomicInteger notificationId = new AtomicInteger(2000);
     private final Map<String, Integer> callNotifications = new ConcurrentHashMap<>();
@@ -75,8 +80,9 @@ public class NexusMessagingService extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
+        running = this;
         createChannels();
-        startForeground(1000, foregroundNotification());
+        startForeground(FOREGROUND_NOTIFICATION_ID, foregroundNotification(this));
     }
 
     @Override
@@ -110,6 +116,7 @@ public class NexusMessagingService extends Service {
 
     @Override
     public void onDestroy() {
+        running = null;
         handler.removeCallbacks(updateCheck);
         if (socket != null) socket.disconnect();
         socket = null;
@@ -205,30 +212,55 @@ public class NexusMessagingService extends Service {
                 foreground, messages, social, calls, messagesSilent, callsSilent, updates));
     }
 
-    private Notification foregroundNotification() {
-        PendingIntent open = openApp(null, null, 0);
-        return new NotificationCompat.Builder(this, CH_FOREGROUND)
+    private static Notification foregroundNotification(Context context) {
+        PendingIntent open = openApp(context, null, null, null, 0);
+        int count = pendingBadge.get();
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CH_FOREGROUND)
                 .setContentTitle("Heph activo")
-                .setContentText("Avisos de mensajes y llamadas encendidos")
+                .setContentText(count > 0
+                        ? count + " avisos pendientes · Tocá para abrir"
+                        : "Avisos de mensajes y llamadas encendidos")
                 .setSmallIcon(android.R.drawable.ic_dialog_info)
                 .setContentIntent(open)
                 .setOngoing(true)
-                .setPriority(NotificationCompat.PRIORITY_LOW)
-                .build();
+                .setPriority(NotificationCompat.PRIORITY_LOW);
+        if (count > 0) builder.setNumber(count);
+        return builder.build();
+    }
+
+    // Actualiza el número que los launchers muestran sobre el ícono de Heph.
+    static void setBadgeCount(Context context, int count) {
+        int safe = Math.max(0, Math.min(count, 99));
+        pendingBadge.set(safe);
+        if (running == null) return;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED) return;
+        try {
+            NotificationManagerCompat.from(context).notify(
+                    FOREGROUND_NOTIFICATION_ID, foregroundNotification(context));
+        } catch (Exception ignored) {
+            // Un launcher que no soporte badges no debe afectar a la app.
+        }
     }
 
     private PendingIntent openApp(String fromId, String callId, int requestCode) {
-        return openApp(fromId, callId, null, requestCode);
+        return openApp(this, fromId, callId, null, requestCode);
     }
 
     private PendingIntent openApp(String fromId, String callId, String postId, int requestCode) {
-        Intent intent = new Intent(this, MainActivity.class);
+        return openApp(this, fromId, callId, postId, requestCode);
+    }
+
+    private static PendingIntent openApp(Context context, String fromId, String callId,
+                                          String postId, int requestCode) {
+        Intent intent = new Intent(context, MainActivity.class);
         intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         if (fromId != null) intent.putExtra("nexusFromId", fromId);
         if (callId != null) intent.putExtra("nexusCallId", callId);
         if (postId != null) intent.putExtra("nexusPostId", postId);
         return PendingIntent.getActivity(
-                this, requestCode, intent,
+                context, requestCode, intent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
         );
     }
