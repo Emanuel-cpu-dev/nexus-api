@@ -1,5 +1,5 @@
 {
-  "uiCode": 28,
-  "uiVersion": "1.27",
-  "notes": "Audio de videollamadas corregido: la voz va en su propio reproductor, se mantiene al compartir pantalla y se renegocia cuando entra el tercero. Además: historias con video, muro de amigos, noticias reales y horóscopo en Aries. Tocá Actualizar para cargarla."
+  "uiCode": 29,
+  "uiVersion": "1.28",
+  "notes": "Videollamadas estables con 3 o más personas: corregido el error de negociación (answer duplicada y conflicto de rol SSL) para que el audio llegue siempre. Incluye historias, muro de amigos, noticias reales y horóscopo en Aries. Tocá Actualizar."
 }

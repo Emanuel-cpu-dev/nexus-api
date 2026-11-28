@@ -17,6 +17,13 @@ export class RtcManager {
     this.reoffer = new Set();
     this.offerTimers = new Map();
     this.offerRetries = new Map();
+    this.negotiationTimers = new Map();
+    this.remoteDescriptions = new Map();
+    this.remoteOfferSeqs = new Map();
+    // Cola por par: offer/answer/rollback nunca se pisan entre sí (el error de
+    // "SSL role" aparece cuando dos señales se aplican al mismo tiempo).
+    this.queues = new Map();
+    this.signalSeq = 0;
     this.connectionRetries = new Map();
     this.recoverTimers = new Map();
     this.destroyed = false;
@@ -49,8 +56,12 @@ export class RtcManager {
         this.videoSenders.delete(id);
         this.audioSenders.delete(id);
         this.remoteStreams.delete(id);
+        this.remoteDescriptions.delete(id);
+        this.remoteOfferSeqs.delete(id);
         this.offering.delete(id);
         this.reoffer.delete(id);
+        clearTimeout(this.negotiationTimers.get(id));
+        this.negotiationTimers.delete(id);
         clearTimeout(this.offerTimers.get(id));
         this.offerTimers.delete(id);
         this.offerRetries.delete(id);
@@ -63,8 +74,9 @@ export class RtcManager {
     for (const id of unique) {
       if (this.peers.has(id)) continue;
       this._createPeer(id);
-      // El participante con el userId más pequeño crea la oferta.
-      if (String(this.myId) < String(id)) this._offer(id);
+      // El participante con el userId más pequeño crea la oferta. El otro solo
+      // responde, para que no choquen dos offers (glare).
+      if (String(this.myId) < String(id)) this._requestOffer(id);
     }
   }
 
@@ -83,14 +95,38 @@ export class RtcManager {
         if (track.kind === 'audio') this.audioSenders.set(id, sender);
       }
     }
-    this.renegotiate();
+    // El navegador dispara `onnegotiationneeded` cuando se agregan pistas.
+    // No llamamos a _offer acá también: dos offers simultáneos causaban
+    // "wrong state" y conflictos de rol SSL (se veía, pero no se escuchaba).
   }
 
   renegotiate() {
     if (this.destroyed) return;
-    // Antes solo ofertaba el ID más chico: si el micrófono se abría tarde, el
-    // otro par se quedaba sin audio en la SDP. `_offer` ya evita el glare.
-    for (const id of this.peers.keys()) this._offer(id);
+    for (const id of this.peers.keys()) this._scheduleOffer(id);
+  }
+
+  _scheduleOffer(id, delay = 120) {
+    if (this.destroyed || !this.peers.has(id)) return;
+    clearTimeout(this.negotiationTimers.get(id));
+    this.negotiationTimers.set(id, setTimeout(() => {
+      this.negotiationTimers.delete(id);
+      this._requestOffer(id);
+    }, delay));
+  }
+
+  // Serializa la señalización de cada par. Sin esto, un answer y un offer
+  // entrantes pueden aplicarse a medias y romper la negociación DTLS.
+  _enqueue(id, task) {
+    const previous = this.queues.get(id) || Promise.resolve();
+    const run = previous.catch(() => {}).then(task);
+    this.queues.set(id, run);
+    const clear = () => { if (this.queues.get(id) === run) this.queues.delete(id); };
+    run.then(clear, clear);
+    return run;
+  }
+
+  _requestOffer(id, iceRestart = false) {
+    return this._enqueue(id, () => this._offer(id, iceRestart));
   }
 
   _createPeer(id) {
@@ -134,8 +170,9 @@ export class RtcManager {
     };
 
     // Cuando el micrófono/cámara se agrega después del answer, el navegador
-    // pide renegociar. Sin esto, el participante con el ID mayor nunca ofrecía.
-    pc.onnegotiationneeded = () => this._offer(id);
+    // pide renegociar. Con el delay se agrupan los cambios y se evita que
+    // dos pares lancen offers simultáneos.
+    pc.onnegotiationneeded = () => this._scheduleOffer(id);
 
     // NAT/4G: la señalización puede seguir viva aunque el media muera. Reactivamos
     // ICE en vez de dejar la cámara del otro congelada para siempre.
@@ -173,9 +210,9 @@ export class RtcManager {
           await pc.setRemoteDescription({ type: 'rollback' });
         }
         if (typeof pc.restartIce === 'function') pc.restartIce();
-        await this._offer(id, true);
+        await this._requestOffer(id, true);
       } catch (error) {
-        this.onError(error);
+        if (!this._isBenignSignalError(error)) this.onError(error);
       }
     }, 1500));
   }
@@ -194,10 +231,11 @@ export class RtcManager {
     try {
       const offer = await pc.createOffer({ iceRestart });
       await pc.setLocalDescription(offer);
+      const seq = ++this.signalSeq;
       this.socket?.emit('call:signal', {
         to: id,
         callId: this.callId,
-        data: { type: 'offer', description: pc.localDescription }
+        data: { type: 'offer', description: pc.localDescription, seq }
       });
       // Si el otro participante todavía no abrió su conexión, la oferta se pierde.
       // Reintentamos con ICE restart para que el tercero y los siguientes sí se escuchen.
@@ -213,11 +251,11 @@ export class RtcManager {
             /* El navegador no soporta rollback: se conserva la oferta anterior. */
           }
           this.offerRetries.set(id, attempt + 1);
-          this._offer(id, true);
+          this._requestOffer(id, true);
         }, 6000));
       }
     } catch (error) {
-      this.onError(error);
+      if (!this._isBenignSignalError(error)) this.onError(error);
     } finally {
       this.offering.delete(id);
       if (this.reoffer.has(id)) {
@@ -239,31 +277,66 @@ export class RtcManager {
     }
   }
 
+  _isBenignSignalError(error) {
+    const message = String(error?.message || error || '');
+    // Carreras normales de señalización: ya no molestamos al usuario con texto
+    // técnico en inglés por una respuesta o una offer que llegó tarde.
+    return /wrong state|stable|not allowed|SSL role|ERROR_CONTENT|rolled back|ignored/i.test(message);
+  }
+
   async _onSignal(payload) {
     if (this.destroyed || !payload || payload.callId !== this.callId || payload.from === this.myId) return;
     const { from, data } = payload;
+    if (!data) return;
 
-    try {
-      if (data?.type === 'ice') {
-        const pc = this.peers.get(from);
+    if (data.type === 'ice') {
+      const pc = this.peers.get(from);
+      try {
         if (pc?.remoteDescription) await pc.addIceCandidate(data.candidate);
         else this.pending.set(from, [...(this.pending.get(from) || []), data.candidate]);
-        return;
+      } catch {
+        /* candidato obsoleto */
       }
-      if (data?.type === 'offer') {
+      return;
+    }
+
+    // Offer y answer se aplican en cola: nunca dos señales a la vez para el
+    // mismo par. Eso era lo que dejaba el audio cortado y saltaba el SSL role.
+    return this._enqueue(from, () => this._handleSignal(from, data));
+  }
+
+  async _handleSignal(from, data) {
+    try {
+      if (data.type === 'offer') {
+        const description = data.description;
+        if (!description?.sdp) return;
+        const pc = this._createPeer(from);
+        const seq = Number(data.seq) || 0;
+        if (seq && seq <= (this.remoteOfferSeqs.get(from) || 0)) return;
+        if (pc.signalingState === 'stable' && this.remoteDescriptions.get(from) === description.sdp) return;
+
         clearTimeout(this.offerTimers.get(from));
         this.offerTimers.delete(from);
         this.offerRetries.delete(from);
-        const pc = this._createPeer(from);
-        // Si habíamos enviado una oferta al mismo tiempo, volvemos a estable antes de aceptar.
-        try {
-          if (pc.signalingState === 'have-local-offer') {
+
+        // Glare: el ID mayor cede (perfect negotiation). El menor mantiene su
+        // oferta y nunca hace rollback: así no se cruzan dos roles DTLS.
+        const polite = String(this.myId) > String(from);
+        const collision = pc.signalingState !== 'stable' || this.offering.has(from);
+        if (collision) {
+          if (!polite) return;
+          try {
             await pc.setRemoteDescription({ type: 'rollback' });
+          } catch (error) {
+            if (!this._isBenignSignalError(error)) this.onError(error);
+            return;
           }
-        } catch {
-          /* No soportado: seguimos con el flujo normal. */
         }
-        await pc.setRemoteDescription(data.description);
+        if (pc.signalingState === 'have-remote-offer' || pc.signalingState === 'closed') return;
+
+        await pc.setRemoteDescription(description);
+        if (seq) this.remoteOfferSeqs.set(from, seq);
+        this.remoteDescriptions.set(from, description.sdp);
         await this._flush(from, pc);
         const answer = await pc.createAnswer();
         await pc.setLocalDescription(answer);
@@ -278,12 +351,20 @@ export class RtcManager {
         }
         return;
       }
-      if (data?.type === 'answer') {
+
+      if (data.type === 'answer') {
+        const pc = this.peers.get(from);
+        if (!pc) return;
         clearTimeout(this.offerTimers.get(from));
         this.offerTimers.delete(from);
         this.offerRetries.delete(from);
-        const pc = this.peers.get(from) || this._createPeer(from);
+        // Si ya estamos en stable, era una answer duplicada o tardía.
+        if (pc.signalingState !== 'have-local-offer') {
+          this.reoffer.delete(from);
+          return;
+        }
         await pc.setRemoteDescription(data.description);
+        this.remoteDescriptions.set(from, String(data.description?.sdp || ''));
         await this._flush(from, pc);
         if (this.reoffer.has(from)) {
           this.reoffer.delete(from);
@@ -291,7 +372,7 @@ export class RtcManager {
         }
       }
     } catch (error) {
-      this.onError(error);
+      if (!this._isBenignSignalError(error)) this.onError(error);
     }
   }
 
@@ -307,7 +388,7 @@ export class RtcManager {
         // No había cámara: compartir pantalla debe crear el sender y negociarlo.
         const added = pc.addTrack(track, this.localStream || new MediaStream([track]));
         this.videoSenders.set(id, added);
-        operations.push(this._offer(id));
+        operations.push(this._requestOffer(id));
       }
       // Compartir una pestaña con audio debe reemplazar también el sender de
       // audio; si no, el otro sigue escuchando el micrófono viejo (o nada).
@@ -329,8 +410,13 @@ export class RtcManager {
     this.videoSenders.clear();
     this.audioSenders.clear();
     this.remoteStreams.clear();
+    this.remoteDescriptions.clear();
+    this.remoteOfferSeqs.clear();
     this.offering.clear();
     this.reoffer.clear();
+    for (const timer of this.negotiationTimers.values()) clearTimeout(timer);
+    this.negotiationTimers.clear();
+    this.queues.clear();
     for (const timer of this.offerTimers.values()) clearTimeout(timer);
     this.offerTimers.clear();
     this.offerRetries.clear();
