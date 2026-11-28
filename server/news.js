@@ -10,8 +10,7 @@ const FEEDS = {
   ],
   mundo: [
     { id: 'gn-world', name: 'Google Noticias · Mundo', url: 'https://news.google.com/rss/headlines/section/topic/WORLD?hl=es-419&gl=AR&ceid=AR:es-419' },
-    { id: 'gn-world-economia', name: 'Google Noticias · Economía mundial', url: 'https://news.google.com/rss/headlines/section/topic/BUSINESS?hl=es-419&gl=AR&ceid=AR:es-419' },
-    { id: 'gn-world-tecnologia', name: 'Google Noticias · Tecnología', url: 'https://news.google.com/rss/headlines/section/topic/TECHNOLOGY?hl=es-419&gl=AR&ceid=AR:es-419' },
+    { id: 'gn-world-tecnologia', name: 'Google Noticias · Tecnología', url: 'https://news.google.com/rss/headlines/section/topic/TECHNOLOGY?hl=es-419&gl=US&ceid=US:es-419' },
     { id: 'bbc-mundo', name: 'BBC Mundo', url: 'https://feeds.bbci.co.uk/mundo/rss.xml' },
     { id: 'onu', name: 'Noticias ONU', url: 'https://news.un.org/feed/subscribe/es/news/all/rss.xml' }
   ]
