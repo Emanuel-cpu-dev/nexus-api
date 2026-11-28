@@ -1,5 +1,5 @@
 {
-  "uiCode": 25,
-  "uiVersion": "1.24",
-  "notes": "Ingreso nuevo y más seguro: las cuentas nuevas entran con Google o con un código de 6 números enviado al correo (Hotmail/Outlook/Gmail), sin guardar contraseña en el dispositivo. Las cuentas anteriores siguen entrando como siempre."
+  "uiCode": 26,
+  "uiVersion": "1.25",
+  "notes": "Historias: se pueden agregar fotos y videos de hasta 50 MB, se cierran con animación al terminar el último de cada autor y el título HEPH ·conectados· queda fijo arriba. El horóscopo abre en Aries 1/12. Ahora podés publicar en el muro de tus amigos. Nuevas secciones de noticias reales: Noticias de Argentina y NOTICIAS MUNDIALES."
 }

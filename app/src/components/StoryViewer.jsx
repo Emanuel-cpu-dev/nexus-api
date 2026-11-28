@@ -5,6 +5,31 @@ import { cx, isImage, isVideo, timeAgo } from '../utils.js';
 import Avatar from './Avatar.jsx';
 
 const STORY_MS = 7000;
+const VIDEO_MS = 12000;
+const CLOSE_MS = 180;
+
+function authorKey(item) {
+  if (!item) return '';
+  return item.group?.user?.id
+    || item.story?.user?.id
+    || item.group?.items?.[0]?.id
+    || '';
+}
+
+// Cada autor es un "rollo" independiente, como en Instagram/Facebook.
+function groupBounds(items, index) {
+  const key = authorKey(items[index]);
+  let start = index;
+  let end = index;
+  if (!key) return { start, end };
+  while (start > 0 && authorKey(items[start - 1]) === key) start -= 1;
+  while (end < items.length - 1 && authorKey(items[end + 1]) === key) end += 1;
+  return { start, end };
+}
+
+function storyDuration(story) {
+  return story?.file?.mime?.startsWith('video') ? VIDEO_MS : STORY_MS;
+}
 
 export default function StoryViewer({ groups = [], me, initial, onClose, onChange, onProfile }) {
   const items = useMemo(() => groups.flatMap((group) => (
@@ -24,8 +49,12 @@ export default function StoryViewer({ groups = [], me, initial, onClose, onChang
 
   const [index, setIndex] = useState(() => findIndex(initial));
   const [viewers, setViewers] = useState(null);
+  const [closing, setClosing] = useState(false);
   const marked = useRef(new Set());
+  const closingRef = useRef(false);
+  const closeTimer = useRef(null);
   const current = items[index];
+  const bounds = groupBounds(items, index);
 
   // Solo reposicionamos cuando cambia el objetivo; no al actualizarse la lista
   // después de marcar una vista (si no, el visor saltaría hacia atrás).
@@ -34,17 +63,46 @@ export default function StoryViewer({ groups = [], me, initial, onClose, onChang
     setIndex(findIndex(initial));
   }, [initialKey]);
 
+  useEffect(() => () => {
+    if (closeTimer.current) window.clearTimeout(closeTimer.current);
+  }, []);
+
+  const requestClose = useCallback(() => {
+    if (closingRef.current) return;
+    closingRef.current = true;
+    setClosing(true);
+    closeTimer.current = window.setTimeout(() => onClose?.(), CLOSE_MS);
+  }, [onClose]);
+
   const go = useCallback((delta) => {
-    setIndex((value) => {
-      const next = value + delta;
-      if (next >= items.length) {
-        onClose?.();
-        return value;
+    if (closingRef.current || !items.length) return;
+    const { start, end } = groupBounds(items, index);
+    if (delta > 0) {
+      // Terminó este autor: cerramos con una transición suave. Si querés
+      // seguir con otra persona, usá el botón explícito "Siguiente: ...".
+      if (index >= end) {
+        requestClose();
+        return;
       }
-      if (next < 0) return value;
-      return next;
-    });
-  }, [items.length, onClose]);
+      setIndex(index + 1);
+      return;
+    }
+    if (index <= start) {
+      // La primera historia del autor vuelve a la última del anterior.
+      const previous = start - 1;
+      if (previous >= 0) setIndex(groupBounds(items, previous).end);
+      return;
+    }
+    setIndex(index - 1);
+  }, [index, items, requestClose]);
+
+  const nextAuthorIndex = bounds.end + 1;
+  const nextItem = items[nextAuthorIndex];
+  const skipToNextAuthor = useCallback(() => {
+    if (closingRef.current) return;
+    if (nextItem) setIndex(nextAuthorIndex);
+    else requestClose();
+  }, [nextAuthorIndex, nextItem, requestClose]);
 
   useEffect(() => {
     if (!current) return undefined;
@@ -62,19 +120,19 @@ export default function StoryViewer({ groups = [], me, initial, onClose, onChang
 
   useEffect(() => {
     if (!current) return undefined;
-    const timer = setTimeout(() => go(1), current.story.file?.mime?.startsWith('video') ? 12000 : STORY_MS);
+    const timer = setTimeout(() => go(1), storyDuration(current.story));
     return () => clearTimeout(timer);
   }, [current?.story?.id, go]);
 
   useEffect(() => {
     function onKey(event) {
-      if (event.key === 'Escape') onClose?.();
+      if (event.key === 'Escape') requestClose();
       if (event.key === 'ArrowRight') go(1);
       if (event.key === 'ArrowLeft') go(-1);
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [go, onClose]);
+  }, [go, requestClose]);
 
   async function showViewers() {
     if (!current) return;
@@ -88,7 +146,7 @@ export default function StoryViewer({ groups = [], me, initial, onClose, onChang
 
   if (!current) {
     return (
-      <div className="overlay" onClick={(event) => { if (event.target === event.currentTarget) onClose?.(); }}>
+      <div className="overlay" onClick={(event) => { if (event.target === event.currentTarget) requestClose(); }}>
         <div className="card story-viewer empty-state">No hay historias disponibles.</div>
       </div>
     );
@@ -96,24 +154,39 @@ export default function StoryViewer({ groups = [], me, initial, onClose, onChang
 
   const mine = current.story.user?.id === me?.id;
   const file = current.story.file;
+  const groupItems = items.slice(bounds.start, bounds.end + 1);
+  const isLastOfAuthor = index === bounds.end;
   return (
-    <div className="overlay" onClick={(event) => { if (event.target === event.currentTarget) onClose?.(); }}>
+    <div
+      className={cx('overlay', closing && 'closing')}
+      onClick={(event) => { if (event.target === event.currentTarget) requestClose(); }}
+    >
       <div className="card story-viewer">
         <div className="story-segments">
-          {items.map((item, position) => (
+          {groupItems.map((item, position) => (
             <span
               key={item.story.id}
-              className={cx('story-segment', position < index && 'done', position === index && 'active')}
-            />
+              className={cx(
+                'story-segment',
+                bounds.start + position < index && 'done',
+                bounds.start + position === index && 'active'
+              )}
+              style={{ '--story-duration': `${storyDuration(item.story)}ms` }}
+            >
+              <i />
+            </span>
           ))}
         </div>
         <header className="story-head">
           <Avatar user={current.story.user} size="xs" />
           <div className="grow">
             <strong>{mine ? 'Tu historia' : current.story.user?.displayName}</strong>
-            <div className="tiny muted">{timeAgo(current.story.createdAt)}</div>
+            <div className="tiny muted">
+              {timeAgo(current.story.createdAt)}
+              {groupItems.length > 1 && ` · ${index - bounds.start + 1}/${groupItems.length}`}
+            </div>
           </div>
-          <button type="button" className="icon-btn" title="Cerrar" onClick={onClose}>✕</button>
+          <button type="button" className="icon-btn" title="Cerrar" onClick={requestClose}>✕</button>
         </header>
 
         <div className="story-media">
@@ -134,7 +207,7 @@ export default function StoryViewer({ groups = [], me, initial, onClose, onChang
           <button
             type="button"
             className="story-nav story-prev"
-            title="Anterior"
+            title={index === bounds.start ? 'Historia anterior de otro autor' : 'Anterior'}
             disabled={index === 0}
             onClick={() => go(-1)}
           >
@@ -143,11 +216,20 @@ export default function StoryViewer({ groups = [], me, initial, onClose, onChang
           <button
             type="button"
             className="story-nav story-next"
-            title="Siguiente"
+            title={isLastOfAuthor ? 'Cerrar historia' : 'Siguiente'}
             onClick={() => go(1)}
           >
-            ›
+            {isLastOfAuthor ? '✕' : '›'}
           </button>
+          {isLastOfAuthor && nextItem && (
+            <button
+              type="button"
+              className="story-next-author"
+              onClick={skipToNextAuthor}
+            >
+              Siguiente: {nextItem.group?.user?.displayName || nextItem.story.user?.displayName || 'historia'} ›
+            </button>
+          )}
         </div>
 
         {current.story.caption && (
@@ -167,7 +249,7 @@ export default function StoryViewer({ groups = [], me, initial, onClose, onChang
             <button
               type="button"
               className="ghost small"
-              onClick={() => { onProfile(current.story.user); onClose?.(); }}
+              onClick={() => { onProfile(current.story.user); requestClose(); }}
             >
               Ver perfil
             </button>
@@ -183,7 +265,7 @@ export default function StoryViewer({ groups = [], me, initial, onClose, onChang
                 type="button"
                 className="like-row"
                 key={view.user.id}
-                onClick={() => { if (onProfile) { onProfile(view.user); onClose?.(); } }}
+                onClick={() => { if (onProfile) { onProfile(view.user); requestClose(); } }}
               >
                 <Avatar user={view.user} size="xs" />
                 <span className="grow">{view.user.displayName}</span>

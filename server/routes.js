@@ -67,6 +67,7 @@ import {
 import { getHoroscope, HOROSCOPE_SIGNS } from './horoscope.js';
 import { mailConfigured, sendLoginCode } from './mailer.js';
 import { verifyGoogleIdToken } from './googleAuth.js';
+import { getNews, NEWS_SECTIONS } from './news.js';
 
 export function createRoutes(io) {
   const router = Router();
@@ -75,6 +76,19 @@ export function createRoutes(io) {
 
   // Guardamos el archivo dentro de SQLite: en Render el disco se reinicia con cada deploy.
   const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 50 * 1024 * 1024 } });
+  const MIME_BY_EXT = {
+    '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.gif': 'image/gif',
+    '.webp': 'image/webp', '.heic': 'image/heic', '.heif': 'image/heif',
+    '.mp4': 'video/mp4', '.mov': 'video/quicktime', '.webm': 'video/webm'
+  };
+
+  // Algunos WebViews mandan `application/octet-stream`; lo corregimos por la
+  // extensión antes de guardar para que las historias no se rechacen al subir.
+  function mimeForUpload(file) {
+    const mime = String(file?.mimetype || '').toLowerCase();
+    if (/^(image|video)\//.test(mime)) return mime;
+    return MIME_BY_EXT[extname(file?.originalname || '').toLowerCase()] || mime || 'application/octet-stream';
+  }
 
   function singleFile(req, res, next) {
     upload.single('file')(req, res, (err) => {
@@ -90,7 +104,7 @@ export function createRoutes(io) {
           id: uid(),
           name: req.file.originalname || filename,
           filename,
-          mime: req.file.mimetype || 'application/octet-stream',
+          mime: mimeForUpload(req.file),
           size: req.file.size,
           uploadedBy: req.user.id,
           createdAt: now(),
@@ -479,6 +493,16 @@ export function createRoutes(io) {
   // Historia fija: lectura REAL del día, cacheada en memoria y compartida por todos.
   router.get('/horoscope', authRequired, async (req, res) => res.json(await getHoroscope()));
 
+  // Noticias REALES: RSS público y gratuito. Nada se guarda en SQLite.
+  router.get('/news/:section', authRequired, async (req, res) => {
+    const section = String(req.params.section || '').toLowerCase();
+    if (!NEWS_SECTIONS.includes(section)) {
+      return res.status(400).json({ error: 'Sección de noticias no válida.' });
+    }
+    res.setHeader('Cache-Control', 'no-store');
+    return res.json(await getNews(section, { force: req.query.refresh === '1' }));
+  });
+
   router.get('/horoscope/:sign/reactions', authRequired, (req, res) => {
     const sign = String(req.params.sign || '').toLowerCase();
     if (!HOROSCOPE_SIGNS.includes(sign)) return res.status(400).json({ error: 'Signo no válido.' });
@@ -513,8 +537,8 @@ export function createRoutes(io) {
     if (!/^(image|video)\//.test(file.mime || '')) {
       return res.status(400).json({ error: 'La historia debe ser una imagen o un video.' });
     }
-    if (Number(file.size) > 25 * 1024 * 1024) {
-      return res.status(400).json({ error: 'La historia no puede superar 25 MB.' });
+    if (Number(file.size) > 50 * 1024 * 1024) {
+      return res.status(400).json({ error: 'La historia no puede superar 50 MB.' });
     }
     const caption = String(req.body?.caption || '').trim().slice(0, 280);
     const story = saveStory(req.user.id, file.id, caption);
@@ -563,20 +587,38 @@ export function createRoutes(io) {
   router.post('/posts', authRequired, (req, res) => {
     const text = String(req.body?.text || '').trim();
     const communityId = req.body?.communityId || null;
+    const profileOwnerId = req.body?.profileOwnerId || null;
     const fileId = req.body?.fileId || null;
     if (!text && !fileId) return res.status(400).json({ error: 'Escribe algo o adjunta un archivo.' });
+    if (communityId && profileOwnerId) {
+      return res.status(400).json({ error: 'Un post no puede ser de comunidad y de un muro a la vez.' });
+    }
     if (communityId && !isCommunityMember(req.user.id, communityId)) {
       return res.status(403).json({ error: 'Debes unirte a la comunidad.' });
+    }
+    if (profileOwnerId) {
+      if (profileOwnerId === req.user.id) {
+        return res.status(400).json({ error: 'Publicá en tu muro desde el Inicio.' });
+      }
+      if (!getUserById(profileOwnerId)) return res.status(404).json({ error: 'Usuario no encontrado.' });
+      if (!areFriends(profileOwnerId, req.user.id)) {
+        return res.status(403).json({ error: 'Solo podés publicar en el muro de un amigo.' });
+      }
     }
     if (fileId && !getFileById(fileId)) return res.status(400).json({ error: 'El archivo no existe.' });
     const id = uid();
     const savedText = text.slice(0, 5000);
     db.prepare(`
-      INSERT INTO posts (id, user_id, community_id, text, file_id, created_at) VALUES (?, ?, ?, ?, ?, ?)
-    `).run(id, req.user.id, communityId, savedText, fileId, now());
+      INSERT INTO posts (id, user_id, community_id, profile_owner_id, text, file_id, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
+    `).run(id, req.user.id, communityId, profileOwnerId, savedText, fileId, now());
     const tagged = saveMentions(id, savedText, req.user.id);
     const post = postShape(db.prepare('SELECT * FROM posts WHERE id = ?').get(id), req.user.id);
     if (communityId) io.to(`community:${communityId}`).emit('post:new', { communityId, post });
+    if (profileOwnerId) io.to(`user:${profileOwnerId}`).emit('wall:new', {
+      ownerId: profileOwnerId,
+      post
+    });
     // Cada etiquetado recibe su aviso por su propio canal, igual que los MG.
     // No va por dm:message para no mezclarlo con los chats.
     for (const user of tagged) {
@@ -623,8 +665,15 @@ export function createRoutes(io) {
   router.delete('/posts/:id', authRequired, (req, res) => {
     const row = db.prepare('SELECT * FROM posts WHERE id = ?').get(req.params.id);
     if (!row) return res.status(404).json({ error: 'Publicación no encontrada.' });
-    if (row.user_id !== req.user.id) return res.status(403).json({ error: 'Solo podés borrar tus publicaciones.' });
+    const canDelete = row.user_id === req.user.id || row.profile_owner_id === req.user.id;
+    if (!canDelete) return res.status(403).json({ error: 'Solo podés borrar tus publicaciones.' });
     db.prepare('DELETE FROM posts WHERE id = ?').run(row.id);
+    if (row.profile_owner_id && row.profile_owner_id !== req.user.id) {
+      io.to(`user:${row.profile_owner_id}`).emit('wall:deleted', {
+        ownerId: row.profile_owner_id,
+        id: row.id
+      });
+    }
     if (row.community_id) {
       io.to(`community:${row.community_id}`).emit('post:deleted', {
         id: row.id,
@@ -659,6 +708,9 @@ export function createRoutes(io) {
   router.post('/posts/:id/repost', authRequired, (req, res) => {
     let target = db.prepare('SELECT * FROM posts WHERE id = ?').get(req.params.id);
     if (!target) return res.status(404).json({ error: 'Publicación no encontrada.' });
+    if (target.profile_owner_id) {
+      return res.status(400).json({ error: 'Las publicaciones en un muro no se pueden repostear.' });
+    }
     // Si reposteamos un repost, apuntamos siempre a la publicación original.
     const seen = new Set();
     while (target.repost_of && !seen.has(target.repost_of)) {

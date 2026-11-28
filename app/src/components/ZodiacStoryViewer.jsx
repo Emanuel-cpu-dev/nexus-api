@@ -156,10 +156,9 @@ export default function ZodiacStoryViewer({
   data, onClose, onRetry, onStoryChanged, onToast, me
 }) {
   const signs = useMemo(() => data?.signs || [], [data?.signs]);
-  const [index, setIndex] = useState(() => {
-    const focus = Number(data?.focusIndex) || 0;
-    return Math.min(Math.max(focus, 0), Math.max((data?.signs?.length || 1) - 1, 0));
-  });
+  // El backend devuelve Aries en el índice 0. Siempre abrimos desde el
+  // primer signo, sin importar el signo solar del día (focusIndex).
+  const [index, setIndex] = useState(0);
   const [panel, setPanel] = useState(null);
   const [reading, setReading] = useState(false);
   const [reactions, setReactions] = useState({});
@@ -174,8 +173,8 @@ export default function ZodiacStoryViewer({
 
   useEffect(() => {
     if (!data?.date) return undefined;
-    setIndex(Math.min(Math.max(Number(data.focusIndex) || 0, 0), Math.max(signs.length - 1, 0)));
-  }, [data?.date, data?.focusIndex, signs.length]);
+    setIndex(0);
+  }, [data?.date, signs.length]);
 
   // La foto de cada signo se redibuja con el texto real de ese día.
   useEffect(() => {

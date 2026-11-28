@@ -76,6 +76,7 @@ db.exec(`
     id TEXT PRIMARY KEY,
     user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     community_id TEXT REFERENCES communities(id) ON DELETE CASCADE,
+    profile_owner_id TEXT REFERENCES users(id) ON DELETE CASCADE,
     text TEXT DEFAULT '',
     file_id TEXT REFERENCES files(id) ON DELETE SET NULL,
     repost_of TEXT REFERENCES posts(id) ON DELETE CASCADE,
@@ -188,11 +189,17 @@ if (!postColumns.includes('repost_of')) {
 if (!postColumns.includes('updated_at')) {
   db.exec('ALTER TABLE posts ADD COLUMN updated_at TEXT');
 }
+// Muros de amigos: NULL sigue siendo el feed normal; si tiene valor, el post
+// solo aparece en ese perfil. No cambia ningún post creado antes.
+if (!postColumns.includes('profile_owner_id')) {
+  db.exec('ALTER TABLE posts ADD COLUMN profile_owner_id TEXT REFERENCES users(id) ON DELETE CASCADE');
+}
 const storyColumns = db.prepare('PRAGMA table_info(stories)').all().map((column) => column.name);
 if (!storyColumns.includes('caption')) {
   db.exec("ALTER TABLE stories ADD COLUMN caption TEXT DEFAULT ''");
 }
 db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_posts_repost_user ON posts(user_id, repost_of) WHERE repost_of IS NOT NULL');
+db.exec('CREATE INDEX IF NOT EXISTS idx_posts_profile_owner_created ON posts(profile_owner_id, created_at) WHERE profile_owner_id IS NOT NULL');
 
 // Ingreso sin contraseña para cuentas nuevas. Las columnas son nullable para
 // que las cuentas anteriores sigan entrando con usuario y contraseña.
@@ -980,6 +987,10 @@ export function postShape(row, viewerId, includeRepost = true) {
     author: publicUser(getUserById(row.user_id), viewerId),
     communityId: row.community_id || null,
     community: community ? { id: community.id, name: community.name } : null,
+    profileOwnerId: row.profile_owner_id || null,
+    profileOwner: row.profile_owner_id
+      ? publicUser(getUserById(row.profile_owner_id), viewerId)
+      : null,
     text: row.text || '',
     fileId: row.file_id || null,
     file: row.file_id ? fileShape(getFileById(row.file_id)) : null,
@@ -1026,15 +1037,19 @@ export function canSeePosts(ownerId, viewerId) {
 
 export function postsFor(viewerId, communityId = null) {
   const rows = communityId
-    ? db.prepare('SELECT * FROM posts WHERE community_id = ? ORDER BY created_at DESC').all(communityId)
-    : db.prepare('SELECT * FROM posts WHERE community_id IS NULL ORDER BY created_at DESC').all();
+    ? db.prepare('SELECT * FROM posts WHERE community_id = ? AND profile_owner_id IS NULL ORDER BY created_at DESC').all(communityId)
+    : db.prepare('SELECT * FROM posts WHERE community_id IS NULL AND profile_owner_id IS NULL ORDER BY created_at DESC').all();
   return rows
     .filter((row) => communityId || canSeePosts(row.user_id, viewerId))
     .map((row) => postShape(row, viewerId));
 }
 
 export function postsByUser(userId, viewerId) {
-  const rows = db.prepare('SELECT * FROM posts WHERE user_id = ? ORDER BY created_at DESC').all(userId);
+  const rows = db.prepare(`
+    SELECT * FROM posts
+    WHERE profile_owner_id = ? OR (profile_owner_id IS NULL AND user_id = ?)
+    ORDER BY created_at DESC
+  `).all(userId, userId);
   return rows.map((row) => postShape(row, viewerId));
 }
 

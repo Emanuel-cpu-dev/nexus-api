@@ -2,6 +2,20 @@ import { useRef, useState } from 'react';
 import { api, uploadFile } from '../api.js';
 import Avatar from './Avatar.jsx';
 
+const MAX_STORY_BYTES = 50 * 1024 * 1024;
+const MIME_BY_EXT = {
+  jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif',
+  webp: 'image/webp', heic: 'image/heic', heif: 'image/heif',
+  mp4: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm'
+};
+
+function storyMime(file) {
+  const type = String(file?.type || '').toLowerCase();
+  if (/^(image|video)\//.test(type) && type !== 'image/heic' && type !== 'image/heif') return type;
+  const ext = String(file?.name || '').split('.').pop()?.toLowerCase() || '';
+  return MIME_BY_EXT[ext] || type || '';
+}
+
 export default function StoryBar({ groups = [], me, horoscope, onHoroscope, onOpen, onChange, onError }) {
   const galleryRef = useRef(null);
   const cameraRef = useRef(null);
@@ -13,12 +27,18 @@ export default function StoryBar({ groups = [], me, horoscope, onHoroscope, onOp
   async function attach(event) {
     const file = event.target.files?.[0];
     if (!file) return;
-    setProgress(0);
     setCreateOpen(false);
     try {
+      if (file.size > MAX_STORY_BYTES) {
+        throw new Error('La historia no puede superar 50 MB. Probá con un video más corto.');
+      }
+      if (!/^(image|video)\//.test(storyMime(file))) {
+        throw new Error('La historia debe ser una foto o un video (JPG, PNG, WEBP o MP4).');
+      }
+      setProgress(0);
       const uploaded = await uploadFile(file, setProgress);
       if (!/^(image|video)\//.test(uploaded?.mime || '')) {
-        throw new Error('La historia debe ser una foto o un video.');
+        throw new Error('No se pudo reconocer el archivo. Probá con JPG, PNG o MP4.');
       }
       await api('/stories', { method: 'POST', body: { fileId: uploaded.id } });
       await onChange?.();
@@ -91,7 +111,7 @@ export default function StoryBar({ groups = [], me, horoscope, onHoroscope, onOp
       <input
         ref={cameraRef}
         type="file"
-        accept="image/*"
+        accept="image/*,video/*"
         capture="environment"
         hidden
         onChange={attach}

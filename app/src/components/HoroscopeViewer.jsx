@@ -5,9 +5,8 @@ const FRAME_MS = 6500;
 
 export default function HoroscopeViewer({ data, onClose }) {
   const signs = data?.signs || [];
-  const [index, setIndex] = useState(() => (
-    signs.length ? Math.min(Math.max(Number(data.focusIndex) || 0, 0), signs.length - 1) : 0
-  ));
+  // Aries es el índice 0; el horóscopo siempre arranca desde el primero.
+  const [index, setIndex] = useState(0);
 
   useEffect(() => {
     if (signs.length < 2) return undefined;

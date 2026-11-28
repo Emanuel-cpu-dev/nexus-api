@@ -7,6 +7,8 @@ const NAV = [
   { id: 'friends', icon: '👥', label: 'Amigos', short: 'Amigos' },
   { id: 'messages', icon: '💬', label: 'Mensajes', short: 'Chats' },
   { id: 'notifications', icon: '🔔', label: 'Avisos', short: 'Avisos' },
+  { id: 'newsArgentina', icon: '📰', label: 'Noticias de Argentina', short: 'Arg.' },
+  { id: 'newsWorld', icon: '🌍', label: 'NOTICIAS MUNDIALES', short: 'Mundo' },
   { id: 'communities', icon: '🌐', label: 'Comunidades', short: 'Grupos' },
   { id: 'location', icon: '📍', label: 'Ubicación', short: 'Ubicación' },
   { id: 'profile', icon: '👤', label: 'Mi perfil', short: 'Perfil' },
@@ -39,7 +41,7 @@ export default function Sidebar({
           <button
             key={item.id}
             type="button"
-            className={`nav-item ${view === item.id ? 'active' : ''}`}
+            className={`nav-item ${item.id.startsWith('news') ? 'nav-news' : ''} ${view === item.id ? 'active' : ''}`}
             onClick={() => changeView(item.id)}
             title={item.label}
           >

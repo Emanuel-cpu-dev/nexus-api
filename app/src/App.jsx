@@ -24,6 +24,7 @@ import Avatar from './components/Avatar.jsx';
 import UserProfile from './components/UserProfile.jsx';
 import Location from './components/Location.jsx';
 import Notifications from './components/Notifications.jsx';
+import News from './components/News.jsx';
 import UpdateBanner from './components/UpdateBanner.jsx';
 import UiUpdateBanner from './components/UiUpdateBanner.jsx';
 import {
@@ -441,10 +442,11 @@ export default function App() {
       const data = await api('/stories');
       setStories(data.groups || []);
       setStoryCount(Number(data.storyCount) || 0);
-    } catch {
-      // Las historias son opcionales: no rompemos el resto de la app.
+    } catch (error) {
+      // No rompemos el resto de la app, pero avisamos si no se pudo refrescar.
+      toast(error.message || 'No se pudieron actualizar las historias.');
     }
-  }, []);
+  }, [toast]);
 
   const refreshHoroscope = useCallback(async () => {
     try {
@@ -497,7 +499,7 @@ export default function App() {
   }, [markNoticesRead, pushScreen]);
 
   // "Tirar para abajo para actualizar" en el celular (como Instagram).
-  const pullEnabled = ['home', 'friends', 'messages', 'communities', 'location', 'profile', 'likes', 'notifications', 'userProfile', 'settings', 'cine'].includes(view);
+  const pullEnabled = ['home', 'friends', 'messages', 'communities', 'location', 'profile', 'likes', 'notifications', 'newsArgentina', 'newsWorld', 'userProfile', 'settings', 'cine'].includes(view);
 
   useEffect(() => {
     const node = contentRef.current;
@@ -844,6 +846,10 @@ export default function App() {
     if (next !== 'userProfile') patch.profileUser = null;
     pushScreen(patch);
   }, [cineTarget, view, activeChat, communityOpen, profileUser, pushScreen, markNoticesRead]);
+
+  // Identidad estable: evita que el temporizador del visor de historias se
+  // reinicie cada vez que App vuelve a renderizar.
+  const closeStory = useCallback(() => setStoryOpen(null), []);
 
   const openDm = useCallback(async (friend, nextView = 'messages') => {
     if (!friend?.id) return;
@@ -1208,16 +1214,18 @@ export default function App() {
         )}
         {view === 'home' && (
           <div className="page home-page">
-            <div className="mobile-brand"><BrandWordmark /></div>
-            <StoryBar
-              groups={stories}
-              me={me}
-              horoscope={horoscope}
-              onHoroscope={() => setZodiacOpen(true)}
-              onOpen={(userId, storyId) => setStoryOpen({ userId, storyId })}
-              onChange={refreshStories}
-              onError={(message) => toast(message)}
-            />
+            <div className="sticky-header">
+              <div className="mobile-brand"><BrandWordmark /></div>
+              <StoryBar
+                groups={stories}
+                me={me}
+                horoscope={horoscope}
+                onHoroscope={() => setZodiacOpen(true)}
+                onOpen={(userId, storyId) => setStoryOpen({ userId, storyId })}
+                onChange={refreshStories}
+                onError={(message) => toast(message)}
+              />
+            </div>
             <Feed
               posts={posts}
               friends={friends}
@@ -1364,6 +1372,22 @@ export default function App() {
             isOwner={Boolean(me?.isOwner)}
           />
         )}
+
+        {view === 'newsArgentina' && (
+          <News
+            section="argentina"
+            eyebrow="EDICIÓN ARGENTINA · EN VIVO"
+            title="Noticias de Argentina"
+          />
+        )}
+
+        {view === 'newsWorld' && (
+          <News
+            section="mundo"
+            eyebrow="EDICIÓN GLOBAL · EN VIVO"
+            title="NOTICIAS MUNDIALES"
+          />
+        )}
       </main>
 
       {call && (
@@ -1380,7 +1404,7 @@ export default function App() {
           groups={stories}
           me={me}
           initial={storyOpen}
-          onClose={() => setStoryOpen(null)}
+          onClose={closeStory}
           onChange={refreshStories}
           onProfile={openProfile}
         />
