@@ -13,7 +13,7 @@
   --card-2: #1e2130;
   --line: #2a2d3d;
   --text: #e9eaf0;
-  --muted: #9499ab;
+  --muted: #b9bece;
   --accent: #5865f2;
   --accent-hover: #4752c4;
   --danger: #ed4245;
@@ -68,10 +68,10 @@ p { margin: 6px 0 12px; }
 
 .muted { color: var(--muted); }
 .block { display: block; }
-.tiny { font-size: 12px; }
+.tiny { font-size: 13px; line-height: 1.45; }
 .grow { flex: 1; min-width: 0; }
 .pad { padding: 8px; }
-.hint { display: block; color: var(--muted); font-size: 12px; margin: -4px 0 12px; }
+.hint { display: block; color: var(--muted); font-size: 13px; line-height: 1.45; margin: -4px 0 12px; }
 
 .card {
   background: var(--card);
@@ -180,7 +180,7 @@ p { margin: 6px 0 12px; }
 }
 .auth-card .brand-mark { margin: 0 auto 14px; }
 .auth-card form { text-align: left; display: flex; flex-direction: column; gap: 13px; }
-.auth-card label { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--muted); }
+.auth-card label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted); }
 .auth-card label.remember-row { flex-direction: row; align-items: center; gap: 9px; color: var(--text); font-size: 13px; cursor: pointer; }
 .auth-card label.remember-row input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); cursor: pointer; }
 .tabs { display: flex; gap: 6px; background: var(--bg-2); padding: 4px; border-radius: 10px; margin: 20px 0; }
@@ -188,7 +188,7 @@ p { margin: 6px 0 12px; }
 .tabs button.active { background: var(--accent); color: #fff; }
 .new-auth { display: flex; flex-direction: column; gap: 16px; margin-top: 18px; }
 .google-signin { display: flex; justify-content: center; min-height: 44px; }
-.auth-divider { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 12px; }
+.auth-divider { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 13px; }
 .auth-divider::before, .auth-divider::after { content: ''; height: 1px; background: var(--line); flex: 1; }
 .link-button {
   border: none; background: transparent; color: var(--text); font-size: 12px;
@@ -270,7 +270,7 @@ p { margin: 6px 0 12px; }
 .post-author:hover .post-author-name { color: #cdd2ff; text-decoration: underline; }
 
 .sidebar-section { margin-top: 18px; min-height: 0; display: flex; flex-direction: column; }
-.sidebar-section-title { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); padding: 0 10px 8px; }
+.sidebar-section-title { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); padding: 0 10px 8px; }
 .dm-list { overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
 .dm-item {
   display: flex;
@@ -659,7 +659,7 @@ p { margin: 6px 0 12px; }
 }
 .zodiac-action:disabled { opacity: .55; cursor: default; }
 .zodiac-action.liked { background: rgba(255, 95, 122, .18); border-color: #ff5f7a; }
-.zodiac-page { text-align: center; font-size: 11px; color: var(--muted); }
+.zodiac-page { text-align: center; font-size: 12px; color: var(--muted); }
 .zodiac-credit { text-align: center; padding: 0 14px 12px; }
 .zodiac-credit a { color: #aab6ff; }
 .zodiac-error { margin: 10px 14px; }
@@ -715,7 +715,7 @@ p { margin: 6px 0 12px; }
 .settings-card-head p { margin: 3px 0 0; }
 .settings-icon { width: 38px; height: 38px; flex: 0 0 38px; display: grid; place-items: center; border-radius: 11px; background: rgba(88, 101, 242, .18); font-size: 19px; }
 .settings-body { display: flex; flex-direction: column; gap: 14px; padding: 18px; }
-.settings-field { display: flex; flex-direction: column; gap: 7px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.settings-field { display: flex; flex-direction: column; gap: 7px; font-size: 13px; font-weight: 600; color: var(--muted); }
 .settings-field input, .settings-field textarea, .settings-field select { font-size: 14px; font-weight: 400; }
 .settings-field textarea { min-height: 84px; resize: vertical; }
 .settings-check { flex-direction: row !important; align-items: center; gap: 10px !important; color: var(--text) !important; font-size: 14px !important; font-weight: 400 !important; cursor: pointer; }
@@ -743,7 +743,7 @@ p { margin: 6px 0 12px; }
 .emoji-btn:hover { transform: translateY(-2px); }
 .reaction-feed { display: flex; gap: 8px; flex-wrap: wrap; min-height: 30px; }
 .reaction-item { display: flex; align-items: center; gap: 4px; background: var(--card-2); padding: 4px 9px; border-radius: 16px; animation: pop .25s ease-out; }
-.reaction-item small { color: var(--muted); font-size: 10px; }
+.reaction-item small { color: var(--muted); font-size: 11px; }
 .cine-chat { min-height: 0; }
 
 /* ---------- Llamadas ---------- */
@@ -764,7 +764,7 @@ p { margin: 6px 0 12px; }
 .video-tile { position: relative; background: #05060a; border-radius: 12px; overflow: hidden; aspect-ratio: 16 / 9; }
 .tile-video { width: 100%; height: 100%; object-fit: cover; }
 .tile-video.no-video { opacity: .16; }
-.video-label { position: absolute; bottom: 8px; left: 10px; background: rgba(0, 0, 0, .6); padding: 3px 8px; border-radius: 6px; font-size: 11px; }
+.video-label { position: absolute; bottom: 8px; left: 10px; background: rgba(0, 0, 0, .6); padding: 3px 8px; border-radius: 6px; font-size: 12px; }
 .video-avatar { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
 .video-avatar .avatar { width: 64px; height: 64px; font-size: 22px; box-shadow: 0 6px 18px rgba(0, 0, 0, .45); }
 .invite-row { display: flex; gap: 8px; padding: 0 14px 12px; align-items: center; }
@@ -773,7 +773,7 @@ p { margin: 6px 0 12px; }
 .call-chat { margin: 0 14px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card-2); overflow: hidden; }
 .call-chat-title { padding: 8px 10px; font-size: 12px; font-weight: 700; border-bottom: 1px solid var(--line); }
 .call-chat-list { max-height: 132px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; }
-.call-chat-msg { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; line-height: 1.35; overflow-wrap: anywhere; }
+.call-chat-msg { display: flex; flex-wrap: wrap; gap: 6px; font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
 .call-chat-msg strong { color: var(--accent); }
 .call-chat-compose { display: flex; gap: 6px; padding: 8px 10px; border-top: 1px solid var(--line); }
 .call-chat-compose input { flex: 1; min-width: 0; }
@@ -821,7 +821,7 @@ p { margin: 6px 0 12px; }
 
 .toast-head { display: flex; align-items: center; gap: 9px; font-size: 13px; }
 .toast-icon { font-size: 18px; }
-.toast-body { margin: 5px 0 0 27px; color: var(--muted); font-size: 12px; line-height: 1.4; max-height: 54px; overflow: hidden; }
+.toast-body { margin: 5px 0 0 27px; color: var(--muted); font-size: 13px; line-height: 1.45; max-height: 58px; overflow: hidden; }
 
 @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
 @keyframes pop { from { transform: scale(.7); opacity: 0; } to { transform: scale(1); opacity: 1; } }
@@ -881,7 +881,7 @@ p { margin: 6px 0 12px; }
     gap: 2px;
     justify-content: center;
     padding: 8px 2px;
-    font-size: 10px;
+    font-size: 11px;
     border-radius: 8px;
   }
   .nav-icon { font-size: 20px; width: auto; }
@@ -1116,7 +1116,7 @@ p { margin: 6px 0 12px; }
 }
 .news-headline:hover { color: #cfd4ff; }
 .news-summary {
-  margin: 0; color: var(--muted); font-size: 12px; line-height: 1.4;
+  margin: 0; color: var(--muted); font-size: 13px; line-height: 1.45;
   overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
 }
 .news-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: auto; }
@@ -1127,17 +1127,3 @@ p { margin: 6px 0 12px; }
 .news-line.short { width: 78%; }
 .news-line.tiny-line { width: 45%; height: 7px; }
 
-/* Legibilidad exclusiva de PC. El celular no recibe la clase .pc-ui. */
-.pc-ui { --muted: #b9bece; }
-.pc-ui .tiny,
-.pc-ui .hint,
-.pc-ui .sidebar-section-title,
-.pc-ui .news-summary,
-.pc-ui .toast-body,
-.pc-ui .video-label { font-size: 13px; line-height: 1.45; }
-.pc-ui .reaction-item small,
-.pc-ui .zodiac-page { font-size: 12px; }
-.pc-ui .settings-field,
-.pc-ui .auth-card label,
-.pc-ui .auth-divider { font-size: 13px; }
-.pc-ui .call-chat-msg { font-size: 13px; line-height: 1.45; }
