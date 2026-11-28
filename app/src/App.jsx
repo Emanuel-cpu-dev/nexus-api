@@ -254,6 +254,8 @@ export default function App() {
     // Una obligatoria nunca se puede descartar, aunque una versión vieja guardara el dismiss.
     if (found.force) localStorage.removeItem('nexus_dismissed_update');
     setUpdate(found);
+    // Con un solo aviso por versión basta: el servidor deja de insistir.
+    getSocket()?.emit('app:update:seen', { versionCode: found.versionCode });
     // En Android la descarga arranca sola, sin que el usuario tenga que esperar.
     if (isNativeApp() && Number(localStorage.getItem('nexus_native_version')) < found.versionCode) {
       getPreparedUpdate().then((status) => {

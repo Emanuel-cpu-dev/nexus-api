@@ -30,17 +30,22 @@ import { addInvite, removeInvite } from './pending.js';
 
 const MAX_CALL_PARTICIPANTS = 5;
 const UPDATE_REMINDER_MS = Number(process.env.UPDATE_REMINDER_MS) || 60 * 1000;
+// Un aviso inicial y como máximo un recordatorio. Nunca una cadena de versiones
+// ni un bucle infinito: solo existe la última publicada.
+const UPDATE_MAX_REMINDERS = Number(process.env.UPDATE_MAX_REMINDERS) || 2;
 
 export function setupSocket(io, release = {}) {
   const calls = new Map();
-  // Aviso inicial una vez por usuario; después se repite hasta que informe la versión nueva.
-  const updateNoticeSent = new Set();
+  // userId -> última versión que ya recibió el aviso.
+  const updateNoticeSent = new Map();
   const updateState = new Map();
   const lastLocationAt = new Map();
   const targetVersion = Number(release?.versionCode) || 0;
   const forceUpdate = Boolean(release?.force && targetVersion > 0);
 
   function sendUpdateNotice(userId) {
+    const state = updateState.get(userId);
+    if (state?.version >= targetVersion) return;
     io.to(`user:${userId}`).emit('dm:message', {
       updateNotice: true,
       versionCode: targetVersion,
@@ -50,11 +55,13 @@ export function setupSocket(io, release = {}) {
         id: `update-${targetVersion}`,
         room: `update:${userId}`,
         fromId: 'nexus-update',
-        author: { displayName: '⬆️ Actualización obligatoria' },
-        text: `Abrí Nexus y tocá Actualizar para instalar la versión ${release.versionName || targetVersion}.`,
+        author: { displayName: '⬆️ Actualización disponible' },
+        text: `Abrí Heph y tocá Actualizar para instalar la versión ${release.versionName || targetVersion}.`,
         createdAt: now()
       }
     });
+    updateNoticeSent.set(userId, targetVersion);
+    if (state) state.count = (state.count || 0) + 1;
   }
 
   function stopUpdateReminders(userId) {
@@ -67,10 +74,14 @@ export function setupSocket(io, release = {}) {
     if (!forceUpdate) return;
     let state = updateState.get(userId);
     if (!state) {
-      state = { version: 0, timer: null };
+      state = {
+        version: 0,
+        timer: null,
+        count: updateNoticeSent.get(userId) === targetVersion ? 1 : 0
+      };
       updateState.set(userId, state);
     }
-    if (state.version >= targetVersion) {
+    if (state.version >= targetVersion || state.count >= UPDATE_MAX_REMINDERS) {
       stopUpdateReminders(userId);
       return;
     }
@@ -78,7 +89,8 @@ export function setupSocket(io, release = {}) {
     state.timer = setInterval(() => {
       const current = updateState.get(userId);
       if (!current) return stopUpdateReminders(userId);
-      if (current.version >= targetVersion || socketsOf(userId).length === 0) {
+      if (current.version >= targetVersion || current.count >= UPDATE_MAX_REMINDERS ||
+          socketsOf(userId).length === 0) {
         return stopUpdateReminders(userId);
       }
       sendUpdateNotice(userId);
@@ -158,24 +170,30 @@ export function setupSocket(io, release = {}) {
     // El primer aviso lo dispara la app al informar su versión. Así un celular
     // ya actualizado no recibe un aviso espurio al reconectarse tras un deploy.
 
-    // La app informa su versión: si sigue vieja, el server vuelve a mandar el aviso cada minuto.
+    // La app informa su versión: si sigue vieja recibe SOLO la última publicada.
     socket.on('app:version', (payload) => {
       const version = Number(payload?.versionCode) || 0;
       socket.appVersion = version;
       socket.emit('app:version:ack', { versionCode: targetVersion, installed: version });
       if (!forceUpdate) return;
-      const state = updateState.get(myId) || { version: 0, timer: null };
+      const state = updateState.get(myId) || { version: 0, timer: null, count: 0 };
       state.version = version;
       updateState.set(myId, state);
       if (version >= targetVersion) {
+        updateNoticeSent.set(myId, targetVersion);
         stopUpdateReminders(myId);
         return;
       }
-      if (!updateNoticeSent.has(myId)) {
-        updateNoticeSent.add(myId);
-        sendUpdateNotice(myId);
-      }
+      if ((updateNoticeSent.get(myId) || 0) < targetVersion) sendUpdateNotice(myId);
       ensureUpdateReminders(myId);
+    });
+
+    // La app avisa que ya mostró el cartel: cortamos los recordatorios aunque
+    // sea una APK vieja que no sepa informar su versión.
+    socket.on('app:update:seen', (payload) => {
+      if (Number(payload?.versionCode) !== targetVersion) return;
+      updateNoticeSent.set(myId, targetVersion);
+      stopUpdateReminders(myId);
     });
 
     for (const friendId of friendIds(myId)) {
@@ -550,6 +568,7 @@ export function setupSocket(io, release = {}) {
     socket.on('disconnect', () => {
       const wentOffline = removeSocket(myId, socket.id);
       lastLocationAt.delete(socket.id);
+      if (wentOffline) stopUpdateReminders(myId);
       if (wentOffline) {
         for (const friendId of friendIds(myId)) {
           io.to(`user:${friendId}`).emit('presence:update', {

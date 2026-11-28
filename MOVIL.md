@@ -8,7 +8,7 @@ No cambia el backend ni el `.exe` de escritorio: la interfaz se actualiza sola d
 
 Cuando haya una APK nueva, la app la **descarga sola en segundo plano** y muestra un aviso cuando ya está lista: se toca **Instalar** (o la notificación) y se abre el instalador. Android siempre pide la confirmación final; ninguna app normal puede saltearla. No hace falta abrir links ni pasar otro archivo. Los cambios de interfaz siguen llegando solos, sin actualizar la APK.
 
-Si ya tenés una versión anterior instalada, no necesitás el link: al abrir Heph aparece el cartel para pasar a la 1.24 (v25). Además, el servidor manda una **notificación de actualización obligatoria** apenas entra la app y la repite cada minuto mientras siga abierta, aunque hayas sacado la notificación anterior. Al tocarla abre Heph directamente en el aviso. El cartel no tiene botón de cerrar y solo desaparece cuando la app informa que ya instaló la versión nueva. El link de descarga queda solo para instalar por primera vez o para alguien que se haya quedado en una versión sin actualizador.
+Si ya tenés una versión anterior instalada, no necesitás el link: al abrir Heph aparece el cartel para pasar a la **1.31 (v26)**, que es siempre la última. El servidor manda **un solo aviso** por versión (como máximo un recordatorio) y se detiene en cuanto la app informa que ya instaló esa versión o confirma que mostró el cartel. No hay cadenas de versiones ni bucles: aunque alguien se haya quedado en la 1.24, se le ofrece directamente la 1.31. Al tocar el aviso abre Heph directamente en el cartel. El link de descarga queda solo para instalar por primera vez o para alguien que se haya quedado en una versión sin actualizador.
 
 ## Instalar en el celular
 
@@ -23,7 +23,7 @@ Si ya tenés una versión anterior instalada, no necesitás el link: al abrir He
 - ✅ Chat, amigos, códigos, estados, comunidad, historias y videollamadas (WebRTC nativo del WebView).
 - ✅ Llamadas de hasta **5 participantes**: se pueden invitar amigos desde la propia llamada y todos se escuchan. Si sale uno, la sala sigue con los demás; el anfitrión puede **Finalizar sala** desde los controles.
 - ✅ La llamada se puede **minimizar** con el botón **－**: sigue sonando y podés usar el resto de la app; volvés a tocar la barrita flotante para abrirla.
-- ✅ Audio en llamadas: la voz de cada participante va en su propio reproductor, sigue sonando aunque se comparta pantalla y se renegocia cuando entra un tercero. Si no arranca, tocar **🔊 Activar sonido** (también está en la barrita de la llamada minimizada).
+- ✅ Audio en llamadas: la voz de cada participante va en su propio reproductor, sigue sonando aunque se comparta pantalla y se renegocia cuando entra un tercero. Si no arranca, tocar **🔊 Activar sonido** (también está en la barrita de la llamada minimizada). La sala tiene **💬 Chat de la sala** para escribir a todos los participantes.
 - ✅ En los comentarios se ve quién escribió cada uno: nombre, usuario y hace cuánto, además del avatar y el texto.
 - ✅ “Recordarme”: viene activado por defecto en PC y celular; al abrir Heph entrás solo con tu usuario. Si cerrás sesión a propósito, ahí sí se borran los datos guardados.
 - ✅ Las cuentas nuevas ahora entran con **Google** o con un **código por correo** (Hotmail/Outlook/Gmail), sin guardar contraseña. Las cuentas anteriores siguen entrando con usuario y contraseña; nadie tiene que crear una cuenta nueva.
@@ -33,7 +33,7 @@ Si ya tenés una versión anterior instalada, no necesitás el link: al abrir He
 - ✅ **Tirar hacia abajo para actualizar** (como Instagram) en Inicio, Amigos, Chats, Comunidades, Perfil y Configuración.
 - ✅ Ícono y pantalla de carga con el logo Heph (la H y la palabra HEPH), igual que en la PC.
 - ✅ La hora, batería y barra del celular ya no tapan la interfaz: el contenido se dibuja por debajo del área segura del sistema.
-- ✅ Actualizador integrado: descarga en segundo plano, aviso cuando está lista e instalación con un toque desde la notificación o el botón **Instalar**. Versión actual: 1.24 (v25). La actualización 1.24 es obligatoria, no se puede cerrar y se vuelve a avisar hasta que la app informe que ya está actualizada.
+- ✅ Actualizador integrado: descarga en segundo plano, aviso cuando está lista e instalación con un toque desde la notificación o el botón **Instalar**. Versión actual: **1.31 (v26)**. Es obligatoria, no se puede cerrar, pero se avisa una sola vez: ni bucle ni versiones intermedias.
 
 - ✅ El **horóscopo del Inicio** es una historia de **12 signos**: foto y texto real del día que cambian solos, se cierra con **✕**, **Escape** o al llegar al último. Tocá la imagen (o **📖 Leer**) para ver general, amor, trabajo, salud, dinero, consejo y compatibilidad con letra grande: el auto-avance se pausa mientras leés. Podés dar ❤️, escribir 💬 y tocar **↗️ Compartir** para poner tu signo en tu propia historia con un mensaje opcional (mg). Al abrir la app en un día nuevo avisa sola.
 - ✅ El nombre de la app es **Heph** y el icono es la **H** estilizada con la palabra HEPH, en escritorio y Android. La marca visible dice **HEPH** y debajo **·conectados·**, con letra elegante y centrada en el inicio del celular, el menú, el login y la carga.
@@ -42,7 +42,7 @@ Si ya tenés una versión anterior instalada, no necesitás el link: al abrir He
 - ✅ El horóscopo abre siempre en **Aries 1/12** y recorre los 12 signos en orden.
 - ✅ Podés **publicar en el perfil de tus amigos** (su muro), con foto/video, ❤️ y comentarios. Esos posts no se mezclan con el Inicio.
 - ✅ Secciones de **noticias reales**: “Noticias de Argentina” y **NOTICIAS MUNDIALES**, con fuentes públicas (Google Noticias, La Nación, Clarín, BBC Mundo y ONU), actualización al abrir y filtros por foto o últimas 24 h.
-- ✅ La APK **v25 / 1.24** es obligatoria: abre la interfaz con caché renovada para que en el celular aparezcan las secciones nuevas, y trae el audio de llamadas corregido.
+- ✅ La APK **v26 / 1.31** es la última: abre la interfaz con caché renovada y trae el audio/video de llamadas corregido y el chat en la sala.
 - ✅ Las fotos de perfil se recortan siempre en un **círculo perfecto**: aunque una foto tenga transparencia o una proporción rara, no se ve ovalada ni tapa el nombre en las historias.
 - ✅ Las **llamadas son más livianas**: video a resolución moderada, menos cuadros por segundo y pantallas de video optimizadas para usar menos CPU y batería. Siguen funcionando con 5 participantes, filtros y compartir pantalla con audio.
 - ✅ Botón **atrás** como en Instagram/Facebook/LinkedIn: vuelve al chat, al perfil o a la pantalla anterior y recién en el **Inicio** sale de la app.

@@ -1,5 +1,5 @@
 {
-  "uiCode": 31,
-  "uiVersion": "1.30",
-  "notes": "Videollamadas: un solo oferente por par, reintento de audio/video al llegar cada pista y chat en la sala. Se corrige además el aviso repetido de actualización en Android. Tocá Actualizar."
+  "uiCode": 32,
+  "uiVersion": "1.31",
+  "notes": "Una sola versión para PC y celular: 1.31. Videollamadas con audio/video para todos y chat en la sala. El aviso de actualización llega una sola vez y no se repite en bucle. Tocá Actualizar."
 }

@@ -12,11 +12,11 @@ HEPH EN ANDROID
 Es la misma cuenta de siempre: no hay que registrarse de nuevo.
 La interfaz se actualiza sola desde Render; no hace falta pasar otra APK cuando hagamos cambios de pantalla.
 Cuando haya una APK nueva, la app la baja sola en segundo plano y avisa cuando esta lista. Tocá "Instalar" o la notificacion y Android abre el instalador (siempre pide confirmacion).
-La actualizacion 1.24 (v25) es obligatoria: ademas del cartel, llega una notificacion al celular y se repite hasta que la app se actualice. El cartel no se puede cerrar.
-Esta version abre la interfaz nueva del celular (noticias de Argentina y Mundo, muros de amigos, historias con video) y trae el audio de las videollamadas corregido.
+La actualizacion 1.31 (v26) es la ultima y es obligatoria: ademas del cartel, llega una notificacion al celular una sola vez. No se repite en bucle y no hay versiones intermedias: siempre se ofrece la 1.31.
+Esta version abre la interfaz nueva del celular (noticias de Argentina y Mundo, muros de amigos, historias con video) y trae el audio/video de las videollamadas corregido y el chat dentro de la sala.
 Si ya tenes una version anterior, no hace falta el link: el cartel de actualizar aparece solo y baja la APK en segundo plano.
 El link de descarga es solo para instalar por primera vez o si alguien quedo en una version sin actualizador.
-Version actual: 1.24 (v25, actualizador incluido).
+Version actual: 1.31 (v26, actualizador incluido).
 Recordarme viene activado: al abrir la app entrás solo, en el celular y en la PC.
 Llegan avisos con sonido y vibracion de mensajes, llamadas y menciones aunque no tengas la app abierta.
 Al tocar un aviso se abre directamente el chat, la llamada o la publicacion donde te mencionaron.
