@@ -1,5 +1,7 @@
 import Avatar from './Avatar.jsx';
 import BrandWordmark from './BrandWordmark.jsx';
+import { isNativeApp } from '../updater.js';
+import { UI_VERSION } from '../version.js';
 import { STATUSES } from '../preferences.js';
 
 const NAV = [
@@ -34,6 +36,9 @@ export default function Sidebar({
       <div className="sidebar-head">
         <div className="brand-mark small">H</div>
         <BrandWordmark compact />
+        {!isNativeApp() && (
+          <div className="pc-version" title={`Versión de Heph ${UI_VERSION}`}>v{UI_VERSION}</div>
+        )}
       </div>
 
       <nav className="nav-list">

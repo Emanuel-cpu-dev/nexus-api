@@ -212,6 +212,11 @@ p { margin: 6px 0 12px; }
   min-height: 0;
 }
 .sidebar-head { display: flex; align-items: center; gap: 10px; padding: 4px 6px 16px; }
+.pc-version {
+  padding: 3px 8px; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--card-2); color: var(--muted);
+  font-size: 11px; font-weight: 700; letter-spacing: .04em; white-space: nowrap;
+}
 .nav-list { display: flex; flex-direction: column; gap: 2px; }
 .nav-item {
   display: flex;
@@ -831,7 +836,8 @@ p { margin: 6px 0 12px; }
 /* Tablet: menú reducido a íconos */
 @media (max-width: 900px) {
   .sidebar { width: 74px; flex-basis: 74px; padding: 12px 8px; }
-  .sidebar-head > div:last-child,
+  .sidebar-head .brand-wordmark,
+  .sidebar-head .pc-version,
   .sidebar-section,
   .sidebar-foot .grow,
   .nav-label-full,
