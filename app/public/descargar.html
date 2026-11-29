@@ -4,10 +4,10 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Heph — Chat, historias y videollamadas en un solo lugar</title>
-  <meta name="description" content="Heph es gratis: mensajes, llamadas y videollamadas, historias, comunidades, horóscopo y noticias reales en celular y PC. Descargá gratis o sumate como Insider por USD 5." />
+  <meta name="description" content="Heph es gratis: mensajes, llamadas y videollamadas, historias, comunidades, horóscopo y noticias reales en celular y PC. Descargá gratis o apoyá el proyecto por USD 5." />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="Heph · Todo lo que querés, en una sola app" />
-  <meta property="og:description" content="Chat, videollamadas, historias, comunidades, horóscopo y noticias. Gratis. Con acceso Insider por USD 5." />
+  <meta property="og:description" content="Chat, videollamadas, historias, comunidades, horóscopo y noticias. Gratis. Con apoyo opcional por USD 5." />
   <meta property="og:url" content="https://nexus-api-cdxi.onrender.com/descargar" />
   <link rel="canonical" href="https://nexus-api-cdxi.onrender.com/descargar" />
   <script type="application/ld+json">
@@ -31,7 +31,7 @@
     "@context": "https://schema.org",
     "@type": "FAQPage",
     "mainEntity": [
-      {"@type":"Question","name":"¿Heph es gratis?","acceptedAnswer":{"@type":"Answer","text":"Sí. La descarga y el uso básico son gratis: mensajes, llamadas, historias, comunidades, horóscopo y noticias. El acceso Insider de USD 5 es opcional."}},
+      {"@type":"Question","name":"¿Heph es gratis?","acceptedAnswer":{"@type":"Answer","text":"Sí. La descarga y el uso básico son gratis: mensajes, llamadas, historias, comunidades, horóscopo y noticias. El apoyo de USD 5 es opcional."}},
       {"@type":"Question","name":"¿Tiene videollamadas?","acceptedAnswer":{"@type":"Answer","text":"Sí. Heph permite llamadas de audio y video, y también compartir pantalla."}},
       {"@type":"Question","name":"¿Funciona en PC y celular?","acceptedAnswer":{"@type":"Answer","text":"Sí. La misma cuenta sirve en Android, Windows y desde el navegador."}},
       {"@type":"Question","name":"¿Cómo entro?","acceptedAnswer":{"@type":"Answer","text":"Solo con usuario y contraseña. No necesitás Google, correo ni SMS."}},
@@ -71,7 +71,7 @@
   <div class="buttons">
     <a class="btn btn-primary" id="btn-apk" href="/Nexus.apk">Descargar gratis para Android</a>
     <a class="btn btn-ghost" id="btn-play" href="#">Ver en Google Play</a>
-    <a class="btn btn-gold" id="btn-pro" href="#">Ser Insider · USD 5</a>
+    <a class="btn btn-gold" id="btn-pro" href="#">Apoyar Heph · USD 5</a>
   </div>
   <p class="small" style="margin-top:14px">Gratis para usar. El pago de USD 5 es opcional y nos ayuda a seguir creciendo.</p>
 </header>
@@ -85,17 +85,17 @@
   <section class="section">
     <h2>¿Por qué USD 5?</h2>
     <div class="card">
-      <p><b>La descarga es gratis.</b> Si decidís sumarte como <b>Insider</b> por un pago único de USD 5, entrás en la lista de quienes apoyaron Heph desde el principio. Heph es creada y dirigida por su único titular.</p>
+      <p><b>La descarga es gratis.</b> Si decidís apoyar Heph con un pago único de USD 5, entrás en la lista de primeros miembros. Heph es creada y dirigida por su único titular.</p>
       <div class="price">USD 5 <span class="old">pago único</span></div>
-      <p>Incluye: acceso anticipado a las nuevas versiones, insignia de Insider en tu perfil, soporte prioritario y tu nombre en la lista pública de primeros miembros. No es una suscripción y no se cobra nada adentro de la app.</p>
-      <a class="btn btn-gold" id="btn-pro2" href="#">Quiero ser Insider por USD 5</a>
+      <p>Incluye: acceso anticipado a las nuevas versiones, insignia de agradecimiento en tu perfil, soporte prioritario y tu nombre en la lista pública de primeros miembros. No es una suscripción y no se cobra nada adentro de la app.</p>
+      <a class="btn btn-gold" id="btn-pro2" href="#">Quiero apoyar Heph por USD 5</a>
     </div>
   </section>
 
   <section class="section">
     <h2>Preguntas frecuentes</h2>
-    <details><summary>¿Es obligatorio pagar para descargar?</summary><p>No. Podés descargar y usar Heph gratis. Los USD 5 son un acceso opcional de Insider para apoyar el proyecto y recibir beneficios.</p></details>
-    <details><summary>¿Qué incluye el acceso Insider?</summary><p>Acceso anticipado a versiones nuevas, insignia de Insider, soporte prioritario y tu nombre en la lista de insideres.</p></details>
+    <details><summary>¿Es obligatorio pagar para descargar?</summary><p>No. Podés descargar y usar Heph gratis. Los USD 5 son un apoyo opcional al proyecto y dan acceso anticipado y beneficios.</p></details>
+    <details><summary>¿Qué incluye el apoyo de USD 5?</summary><p>Acceso anticipado a versiones nuevas, insignia de agradecimiento, soporte prioritario y tu nombre en la lista de primeros miembros.</p></details>
     <details><summary>¿Puedo usar Heph en mi empresa?</summary><p>Sí. Mirá la página <a href="/empresas">Heph para empresas</a> para ver comunidades, perfiles verificados y licencias por equipo.</p></details>
     <details><summary>¿Y en una escuela?</summary><p>Sí. Mirá <a href="/escuelas">Heph para escuelas</a>: grupos por curso, avisos a familias y videollamadas.</p></details>
     <details><summary>¿Dónde se guardan mis datos?</summary><p>En el servidor propio de Heph. No vendemos datos. Leé la <a href="/privacy.html">política de privacidad</a>.</p></details>
@@ -108,7 +108,7 @@
   let cfg={};
   try{ cfg=await (await fetch('/config-ventas.json',{cache:'no-store'})).json(); }catch(e){}
   const mail=(subject)=>'mailto:'+(cfg.contactEmail||'ema.maggio.mdm@gmail.com')+'?subject='+encodeURIComponent(subject);
-  const pro=cfg.payPro5||mail('Quiero ser Insider de Heph por USD 5');
+  const pro=cfg.payPro5||mail('Quiero apoyar Heph por USD 5');
   ['btn-pro','btn-pro2'].forEach(id=>{const el=document.getElementById(id);if(el)el.href=pro;});
   const play=cfg.playUrl||mail('Quiero el link de Heph en Google Play');
   const bp=document.getElementById('btn-play');if(bp)bp.href=play;

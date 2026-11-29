@@ -2,7 +2,7 @@
 
 URL: **https://nexus-api-cdxi.onrender.com/analytics.html**
 
-Muestra: descargas de APK, dispositivos únicos, descargas por día, país/idioma, visitas a las páginas de descarga/empresas/escuelas/enterprise, clics en “Insider USD 5”, cuentas nuevas, usuarios activos (hoy / 7 días / 30 días), mensajes e ingresos.
+Muestra: descargas de APK, dispositivos únicos, descargas por día, país/idioma, visitas a las páginas de descarga/empresas/escuelas/enterprise, clics en “apoyo USD 5”, cuentas nuevas, usuarios activos (hoy / 7 días / 30 días), mensajes e ingresos.
 
 ## Configuración (una vez)
 
@@ -29,12 +29,12 @@ Si no cargás `ANALYTICS_KEY` en Render, el endpoint responde `401 No autorizado
 - **Descargas de APK**: eventos en `/Nexus.apk`. No se puede saber el nombre de la persona (no hay login para descargar), pero sí dispositivo único (hash de IP), país si hay cabecera `CF-IPCountry`, idioma y fecha.
 - **Dispositivos únicos**: IP hasheada con `METRICS_SALT`. No guardamos la IP en texto plano.
 - **Usuarios activos**: se calcula por ingresos (tokens creados) en las últimas 24 h, 7 días y 30 días. Es un buen indicador de DAU/WAU/MAU sin agregar campos nuevos a la base.
-- **Clics en Insider**: interés real en pagar USD 5. Si este número crece, es momento de poner el link de cobro.
+- **Clics en apoyo**: interés real en pagar USD 5. Si este número crece, es momento de poner el link de cobro.
 - **País**: si ponés Cloudflare delante de Render, llega automáticamente la cabecera `CF-IPCountry`. Si no, se usa el idioma del navegador como aproximación.
 
 ## Cómo se cobra y cómo te contactan
 
-Todos los botones de pago y contacto redirigen a tu WhatsApp (`https://wa.me/5493516990418`) con un mensaje preescrito según el caso: Acceso Insider, empresas, escuelas, Enterprise/desarrollo y contacto general. El visitante solo aprieta “Enviar”.
+Todos los botones de pago y contacto redirigen a tu WhatsApp (`https://wa.me/5493516990418`) con un mensaje preescrito según el caso: Apoyo a Heph, empresas, escuelas, Enterprise/desarrollo y contacto general. El visitante solo aprieta “Enviar”.
 
 Editá `app/public/config-ventas.json` si querés cambiar los destinos:
 

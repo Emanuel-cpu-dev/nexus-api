@@ -8,7 +8,7 @@ Ordenadas por **qué tan automáticas son** y por cuándo conviene activarlas. L
 
 | Forma | Cómo cobra | Cuándo activarla | Cuánto requiere |
 |---|---|---|---|
-| **Acceso Insider USD 5** | Link de cobro externo (MercadoPago / Stripe / Ko-fi). Pago único. | Ya, desde la landing | Reemplazar `payPro5` en `app/public/config-ventas.json` |
+| **Apoyo a Heph USD 5** | Link de cobro externo (MercadoPago / Stripe / Ko-fi). Pago único. | Ya, desde la landing | Reemplazar `payPro5` en `app/public/config-ventas.json` |
 | **Heph Pro (suscripción)** | Google Play Billing cobra y renueva solo. | Cuando esté en Play | Plan mensual/anual + verificación en servidor |
 | **Anuncios por recompensa** | AdMob paga por cada video que el usuario elige ver. | Al llegar a ~1.000 usuarios activos | Consentimiento GDPR/CCPA + actualizar privacidad |
 | **Donaciones / “Invitame un café”** | Links externos, sin facturación. | Ya | Botón en Ajustes y landing |
@@ -18,7 +18,7 @@ Ordenadas por **qué tan automáticas son** y por cuándo conviene activarlas. L
 
 ## B. Personas (consumer)
 
-1. **Insider USD 5** — acceso anticipado, insignia, soporte prioritario, nombre en la lista. Pago único, externo.
+1. **Apoyo a Heph USD 5** — acceso anticipado, insignia, soporte prioritario, nombre en la lista. Pago único, externo.
 2. **Heph Pro mensual/anual** — sin anuncios, temas, avatar especial, más espacio, comunidades ilimitadas, llamadas largas, horóscopo extendido.
 3. **Pro de por vida** — pago único mayor (USD 15–25) para quien no quiere suscripción.
 4. **Regalos virtuales** — monedas para enviar detalles en historias y perfiles.
@@ -30,7 +30,7 @@ Ordenadas por **qué tan automáticas son** y por cuándo conviene activarlas. L
 
 ## C. Empresas (B2B)
 
-1. **Licencia por persona USD 5** — pago único de acceso Insider para cada empleado.
+1. **Licencia por persona USD 5** — pago único de acceso apoyo para cada empleado.
 2. **Heph Enterprise desde USD 49/mes** — plan tipo Meet: chat, videollamadas, comunidades privadas, perfil verificado, implementación asistida, facturación y soporte. Ya está la página `/enterprise`.
 3. **Comunidades destacadas** — una empresa paga por aparecer arriba en el feed o en una categoría.
 4. **Perfil verificado de empresa** — badge y catálogo de productos/servicios.
@@ -76,14 +76,14 @@ Ordenadas por **qué tan automáticas son** y por cuándo conviene activarlas. L
 ## G. Lo que NO hay que hacer
 
 - **Vender datos de usuarios.** Rompe tu política de privacidad y te puede sacar de Play.
-- **Cobrar dentro de la app con MercadoPago/Stripe** si el beneficio se usa dentro de la app: Google exige Play Billing. Por eso el USD 5 de Insider se presenta como acceso externo/sponsor, no como desbloqueo interno.
+- **Cobrar dentro de la app con MercadoPago/Stripe** si el beneficio se usa dentro de la app: Google exige Play Billing. Por eso el USD 5 de apoyo se presenta como acceso externo/sponsor, no como desbloqueo interno.
 - **Poner anuncios en los chats personales.** Es lo que WhatsApp evita y por eso la gente confía.
 
 ---
 
 ## Orden recomendado para vos
 
-1. **Ya:** landing con Insider USD 5, Enterprise, escuelas, donaciones y métricas.
+1. **Ya:** landing con apoyo USD 5, Enterprise, escuelas, donaciones y métricas.
 2. **Al tener ~1.000 activos:** AdMob recompensado.
 3. **Al estar en Play:** Heph Pro con Play Billing.
 4. **Cuando una empresa lo pida:** Enterprise y white label.
