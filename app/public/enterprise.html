@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Heph Enterprise — la red social privada de tu empresa</title>
+  <meta name="description" content="Heph Enterprise: chat corporativo, comunidades privadas y videollamadas para empresas. Implementación asistida, facturación y soporte dedicado. Como Meet, pero dentro de Heph." />
+  <meta property="og:title" content="Heph Enterprise" />
+  <meta property="og:description" content="Chat, videollamadas y comunidades privadas para tu empresa. Lo armamos y listo." />
+  <link rel="canonical" href="https://nexus-api-cdxi.onrender.com/enterprise" />
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"Product","name":"Heph Enterprise","description":"Plataforma privada de comunicación corporativa con chat, videollamadas y comunidades.","brand":{"@type":"Brand","name":"Heph"},"offers":{"@type":"Offer","priceSpecification":{"@type":"PriceSpecification","priceCurrency":"USD","value":"49","unitText":"MONTH"}}}
+  </script>
+  <style>
+    body{margin:0;background:#0d0e14;color:#f5f5f7;font:16px/1.6 system-ui,Segoe UI,Roboto,sans-serif}
+    header{text-align:center;padding:64px 20px 36px;background:radial-gradient(circle at 50% 0%,#312e81 0%,#0d0e14 65%)}
+    h1{font-size:clamp(28px,5vw,48px);margin:0 0 12px}.lead{color:#a9adbd;max-width:700px;margin:auto}
+    main{max-width:1000px;margin:auto;padding:28px 20px 70px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;margin:26px 0}
+    .card{background:#171923;border:1px solid #2a2d3a;border-radius:16px;padding:22px}.card p{color:#a9adbd;margin:8px 0 0}
+    .featured{border-color:#8b5cf6;box-shadow:0 0 0 1px #8b5cf6 inset}.price{font-size:30px;font-weight:800;color:#fbbf24}
+    ul{color:#a9adbd;padding-left:20px}.btn{display:inline-block;background:#8b5cf6;color:#fff;padding:14px 24px;border-radius:12px;text-decoration:none;font-weight:700;margin-top:12px}
+    a{color:#c4b5fd}footer{text-align:center;color:#6b7280;padding:30px;border-top:1px solid #2a2d3a;font-size:13px}
+    .muted{font-size:13px;color:#6b7280}
+  </style>
+</head>
+<body>
+<header>
+  <h1>Tu empresa tiene su propio lugar.</h1>
+  <p class="lead">Como Meet, pero hecho red social: videollamadas, chat, comunidades privadas y avisos en un solo sitio. <b>Nosotros lo armamos y tu equipo entra usándolo.</b></p>
+  <a class="btn" id="btn-ent" href="#">Pedir Heph Enterprise</a>
+  <p class="muted" style="margin-top:12px">Desde USD 49/mes · Implementación asistida · Sin contratos largos</p>
+</header>
+<main>
+  <div class="grid">
+    <div class="card"><h2>Videollamadas de equipo</h2><p>Plataforma de audio y video para reuniones, entrevistas y capacitaciones, con calidad adaptativa.</p></div>
+    <div class="card"><h2>Comunidades privadas</h2><p>Espacios por área, proyecto o cliente. Solo los miembros autorizados pueden verlos.</p></div>
+    <div class="card"><h2>Chat centralizado</h2><p>Mensajes, menciones y avisos que llegan al celular y a la PC del equipo.</p></div>
+    <div class="card"><h2>Perfil verificado</h2><p>Tu empresa con identidad confirmada frente a clientes y proveedores.</p></div>
+  </div>
+
+  <section class="grid">
+    <div class="card"><h2>Fundador</h2><div class="price">USD 5</div><p>Pago único. Para una persona: acceso anticipado, insignia y soporte prioritario.</p></div>
+    <div class="card"><h2>Equipo</h2><div class="price">USD 5 / persona</div><p>Pago único. Licencia Fundador para cada miembro del equipo.</p></div>
+    <div class="card featured"><h2>Enterprise</h2><div class="price">Desde USD 49 / mes</div><ul>
+      <li>Espacio privado con administradores</li>
+      <li>Videollamadas y comunidades ilimitadas</li>
+      <li>Perfil verificado de la empresa</li>
+      <li>Comunidades destacadas y catálogo</li>
+      <li>Implementación asistida: lo armamos por vos</li>
+      <li>Soporte dedicado y facturación mensual</li>
+    </ul></div>
+  </section>
+
+  <section class="card">
+    <h2>Cómo funciona</h2>
+    <p>1) Nos escribís con el nombre de la empresa y cuántas personas lo van a usar. 2) Armamos el espacio, los perfiles y las comunidades. 3) Tu equipo descarga Heph y entra con usuario y contraseña. Listo.</p>
+    <p>¿Querés marca propia, integración con tus sistemas o un volumen grande de usuarios? Lo charlamos y lo presupuestamos.</p>
+    <a class="btn" id="btn-ent2" href="#">Hablar con el creador</a>
+  </section>
+</main>
+<footer>© 2026 Heph · <a href="/descargar">Descargar</a> · <a href="/empresas">Empresas</a> · <a href="/escuelas">Escuelas</a> · <a href="/privacy.html">Privacidad</a></footer>
+<script>
+(async function(){
+  let cfg={};try{cfg=await(await fetch('/config-ventas.json',{cache:'no-store'})).json()}catch(e){}
+  const mail=s=>'mailto:'+(cfg.contactEmail||'ema.maggio.mdm@gmail.com')+'?subject='+encodeURIComponent(s);
+  const url=cfg.payEnterprise||mail('Quiero Heph Enterprise para mi empresa');
+  ['btn-ent','btn-ent2'].forEach(id=>{const el=document.getElementById(id);if(el)el.href=url});
+  document.querySelectorAll('a.btn').forEach(a=>a.addEventListener('click',()=>{fetch('/api/track',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({event:'enterprise_click',page:'/enterprise'})}).catch(()=>{})}));
+})();
+</script>
+</body>
+</html>

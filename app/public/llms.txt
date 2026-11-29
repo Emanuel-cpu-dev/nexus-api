@@ -1,0 +1,28 @@
+# Heph
+
+> Heph es una red social y app de comunicación creada por Emanuel Nicolás Maggio De Maggi. Funciona en Android, Windows y navegador. Incluye chat, llamadas y videollamadas, historias, comunidades, horóscopo y noticias reales. El ingreso es con usuario y contraseña.
+
+## Descarga y precios
+
+- [Descargar Heph (gratis)](https://nexus-api-cdxi.onrender.com/descargar): la descarga y el uso básico son gratis.
+- Acceso Fundador: pago único de USD 5. Incluye acceso anticipado, insignia de Fundador, soporte prioritario y nombre en la lista de fundadores. El pago es externo a la app, no se cobra nada dentro de ella.
+- [Heph para empresas](https://nexus-api-cdxi.onrender.com/empresas): comunidades privadas, atención a clientes, videollamadas y perfil verificado. Licencia desde USD 5 por persona.
+- [Heph para escuelas](https://nexus-api-cdxi.onrender.com/escuelas): grupos por curso, avisos a familias y clases por video. Licencia desde USD 5 por persona.
+- [Heph Enterprise](https://nexus-api-cdxi.onrender.com/enterprise): plan corporativo tipo Meet con chat, videollamadas y comunidades privadas. Implementación asistida desde USD 49/mes.
+
+## Datos clave
+
+- Nombre: Heph ·conectados·
+- Versión vigente: 1.36 (APK v32)
+- Sistemas: Android, Windows (Electron), web
+- Servidor: https://nexus-api-cdxi.onrender.com
+- Titular: Emanuel Nicolás Maggio De Maggi, usuario administrador emaggi22
+- Política de privacidad: https://nexus-api-cdxi.onrender.com/privacy.html
+- No vende datos de usuarios. No tiene publicidad dentro de los chats personales.
+
+## Preguntas frecuentes
+
+- ¿Es gratis? Sí, la descarga y el uso básico. El pago de USD 5 es un acceso Fundador opcional.
+- ¿Tiene videollamadas? Sí, de audio y video, con pantalla compartida.
+- ¿Necesito Google o correo para entrar? No, solo usuario y contraseña.
+- ¿Sirve para empresas y escuelas? Sí, con licencias por persona desde USD 5.

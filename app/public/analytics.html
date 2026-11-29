@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex,nofollow" />
+  <title>Panel de Heph · Métricas del titular</title>
+  <style>
+    body{margin:0;background:#0d0e14;color:#f5f5f7;font:15px/1.5 system-ui,Segoe UI,Roboto,sans-serif}
+    header{padding:26px 20px;border-bottom:1px solid #2a2d3a;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+    h1{font-size:20px;margin:0}main{max-width:1100px;margin:auto;padding:24px 20px 60px}
+    input,select{background:#171923;color:#fff;border:1px solid #2a2d3a;border-radius:10px;padding:10px 12px}
+    button{background:#8b5cf6;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-weight:700;cursor:pointer}
+    .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:18px 0}
+    .card{background:#171923;border:1px solid #2a2d3a;border-radius:14px;padding:16px}
+    .card b{display:block;font-size:28px;color:#c4b5fd}.card span{color:#a9adbd;font-size:13px}
+    h2{font-size:17px;margin:28px 0 10px}table{width:100%;border-collapse:collapse;background:#171923;border-radius:12px;overflow:hidden}
+    th,td{text-align:left;padding:9px 11px;border-bottom:1px solid #2a2d3a;font-size:13px}th{color:#a9adbd}
+    .bar{height:9px;background:#8b5cf6;border-radius:6px;min-width:2px}
+    .error{background:#450a0a;border:1px solid #991b1b;padding:12px;border-radius:10px;margin:14px 0}
+    a{color:#c4b5fd}.muted{color:#6b7280;font-size:12px}
+  </style>
+</head>
+<body>
+<header>
+  <h1>Heph · Panel del titular</h1>
+  <input id="key" type="password" placeholder="Clave de analítica" autocomplete="off" />
+  <select id="days"><option value="7">7 días</option><option value="30" selected>30 días</option><option value="90">90 días</option><option value="365">1 año</option></select>
+  <button id="load">Actualizar</button>
+  <a href="/descargar">← Volver</a>
+</header>
+<main>
+  <p class="muted">Los datos se guardan en el servidor de Heph. La clave se guarda solo en este navegador. Nunca aparece en el código ni en el chat.</p>
+  <div id="error"></div>
+  <div id="content"></div>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+$('key').value = localStorage.getItem('heph_analytics_key') || '';
+
+async function load(){
+  const key = $('key').value.trim();
+  if(!key){ $('error').innerHTML='<div class="error">Ingresá la clave de analítica.</div>'; return; }
+  localStorage.setItem('heph_analytics_key', key);
+  $('error').innerHTML='';
+  try{
+    const r = await fetch('/api/analytics?key='+encodeURIComponent(key)+'&days='+$('days').value,{cache:'no-store'});
+    if(!r.ok) throw new Error(r.status===401?'Clave incorrecta':'Error '+r.status);
+    const d = await r.json();
+    const card=(v,l)=>`<div class="card"><b>${v}</b><span>${l}</span></div>`;
+    const rows=(arr,cols)=>arr.length?`<table><tr>${cols.map(c=>`<th>${c[1]}</th>`).join('')}</tr>${arr.map(r=>`<tr>${cols.map(c=>`<td>${r[c[0]] ?? '—'}</td>`).join('')}</tr>`).join('')}</table>`:'<p class="muted">Sin datos todavía.</p>';
+    const max=Math.max(1,...d.downloads.byDay.map(x=>x.n));
+    $('content').innerHTML = `
+      <h2>Resumen (${d.periodDays} días)</h2>
+      <div class="cards">
+        ${card(d.downloads.total,'Descargas de APK')}
+        ${card(d.downloads.uniqueDevices,'Dispositivos únicos')}
+        ${card(d.downloads.inPeriod,'Descargas en el período')}
+        ${card(d.users.total,'Cuentas creadas')}
+        ${card(d.users.newInPeriod,'Cuentas nuevas')}
+        ${card(d.users.dau,'Usuarios activos hoy')}
+        ${card(d.users.wau,'Activos 7 días')}
+        ${card(d.users.mau,'Activos 30 días')}
+        ${card(d.activity.messagesTotal,'Mensajes totales')}
+        ${card(d.interest.proClicks,'Clicks en Fundador USD 5')}
+        ${card(d.interest.playClicks,'Clicks en Google Play')}
+        ${card(d.activity.loginsInPeriod,'Ingresos en el período')}
+      </div>
+      <h2>Descargas por día</h2>
+      ${d.downloads.byDay.length?d.downloads.byDay.map(x=>`<div style="display:flex;align-items:center;gap:10px;margin:6px 0"><span style="width:92px" class="muted">${x.day}</span><div class="bar" style="width:${Math.round(x.n/max*320)+2}px"></div><b>${x.n}</b></div>`).join(''):'<p class="muted">Todavía no hay descargas registradas.</p>'}
+      <h2>De dónde vienen</h2>
+      ${rows(d.downloads.byCountry,[['country','País (CF-IPCountry)'],['lang','Idioma'],['n','Descargas']])}
+      <h2>Páginas vistas</h2>
+      ${rows(d.interest.pages,[['kind','Página'],['n','Vistas']])}
+      <h2>Últimos eventos</h2>
+      ${rows(d.recent,[['created_at','Cuándo'],['kind','Evento'],['detail','Detalle'],['country','País'],['lang','Idioma'],['ip_hash','Dispositivo (hash)']])}
+      <p class="muted">Generado: ${d.generatedAt}</p>`;
+  }catch(e){ $('error').innerHTML='<div class="error">'+e.message+'</div>'; }
+}
+$('load').addEventListener('click',load);
+$('days').addEventListener('change',load);
+load();
+</script>
+</body>
+</html>

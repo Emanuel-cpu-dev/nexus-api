@@ -4,6 +4,7 @@ import cors from 'cors';
 import { existsSync, mkdirSync, readFileSync, unlinkSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { createServer } from 'node:http';
+import { createHash } from 'node:crypto';
 import { Server } from 'socket.io';
 import { createRoutes } from './routes.js';
 import { setupSocket } from './socket.js';
@@ -20,8 +21,52 @@ const uiReleaseFile = resolve(process.env.UI_RELEASE_FILE || './ui-release.json'
 mkdirSync(uploadDir, { recursive: true });
 migrateUploadsFromDisk(uploadDir);
 
+// Métricas livianas: solo eventos agregados, sin contenido de mensajes ni datos personales.
+db.exec(`
+  CREATE TABLE IF NOT EXISTS metrics_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    kind TEXT NOT NULL,
+    detail TEXT DEFAULT '',
+    country TEXT DEFAULT '',
+    lang TEXT DEFAULT '',
+    ip_hash TEXT DEFAULT '',
+    created_at TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_metrics_created ON metrics_events(created_at);
+`);
+
+function logEvent(kind, req, detail = '') {
+  const ip = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '')
+    .split(',')[0].trim();
+  const salt = process.env.METRICS_SALT || 'heph-metrics';
+  const ipHash = ip ? createHash('sha256').update(`${salt}:${ip}`).digest('hex').slice(0, 16) : '';
+  const country = String(req.headers['cf-ipcountry'] || req.headers['x-country-code'] || '').slice(0, 8);
+  const lang = String(req.headers['accept-language'] || '').split(',')[0].slice(0, 20);
+  try {
+    db.prepare(`
+      INSERT INTO metrics_events (kind, detail, country, lang, ip_hash, created_at)
+      VALUES (?, ?, ?, ?, ?, ?)
+    `).run(String(kind).slice(0, 60), String(detail).slice(0, 120), country, lang, ipHash, now());
+  } catch { /* la métrica nunca debe romper la app */ }
+}
+
 app.use(cors({ origin: '*' }));
 app.use(express.json({ limit: '2mb' }));
+
+// Cada visita a una página comercial se cuenta antes de servir el archivo estático.
+const landingPages = new Set(['/descargar', '/empresas', '/escuelas', '/enterprise', '/analytics.html']);
+app.use((req, _res, next) => {
+  if (landingPages.has(req.path)) logEvent(`page:${req.path}`, req);
+  next();
+});
+
+// Botones de interés: rpc = "quiero ser Fundador por USD 5", etc.
+const trackedClicks = new Set(['pro_click', 'play_click', 'apk_click', 'empresa_click', 'escuela_click', 'enterprise_click']);
+app.post('/api/track', (req, res) => {
+  const event = String(req.body?.event || '');
+  if (trackedClicks.has(event)) logEvent(event, req, String(req.body?.page || '').slice(0, 80));
+  res.status(204).end();
+});
 
 // Las imágenes y archivos se sirven desde SQLite, que sobrevive a los deploys de Render.
 app.get('/uploads/:filename', (req, res) => {
@@ -51,6 +96,7 @@ app.get('/', (req, res) => sendIndex(res));
 app.get(['/Nexus.apk', '/apk'], (req, res) => {
   const file = resolve(process.env.APK_PATH || './Nexus.apk');
   if (!existsSync(file)) return res.status(404).send('APK no disponible.');
+  logEvent('apk_download', req);
   res.setHeader('Content-Type', 'application/vnd.android.package-archive');
   res.setHeader('Content-Disposition', 'attachment; filename="Nexus.apk"');
   return res.sendFile(file);
@@ -105,6 +151,48 @@ function readUiRelease() {
 }
 
 app.get('/api/ui-version', (req, res) => res.json(readUiRelease()));
+
+// Panel privado del titular: métricas agregadas para decidir cuándo publicar en Play.
+app.get('/api/analytics', (req, res) => {
+  const key = process.env.ANALYTICS_KEY;
+  if (!key || req.query.key !== key) return res.status(401).json({ error: 'No autorizado.' });
+  const days = Math.max(1, Math.min(365, Number(req.query.days) || 30));
+  const since = new Date(Date.now() - days * 86400000).toISOString();
+  const day = new Date(Date.now() - 86400000).toISOString();
+  const week = new Date(Date.now() - 7 * 86400000).toISOString();
+  const month = new Date(Date.now() - 30 * 86400000).toISOString();
+  const one = (sql, ...args) => db.prepare(sql).get(...args)?.n || 0;
+  res.json({
+    ok: true,
+    periodDays: days,
+    generatedAt: now(),
+    downloads: {
+      total: one("SELECT COUNT(*) n FROM metrics_events WHERE kind='apk_download'"),
+      uniqueDevices: one("SELECT COUNT(DISTINCT ip_hash) n FROM metrics_events WHERE kind='apk_download' AND ip_hash<>''"),
+      inPeriod: one("SELECT COUNT(*) n FROM metrics_events WHERE kind='apk_download' AND created_at>=?", since),
+      byDay: db.prepare("SELECT substr(created_at,1,10) day, COUNT(*) n FROM metrics_events WHERE kind='apk_download' AND created_at>=? GROUP BY day ORDER BY day").all(since),
+      byCountry: db.prepare("SELECT country, lang, COUNT(*) n FROM metrics_events WHERE kind='apk_download' AND (country<>'' OR lang<>'') GROUP BY country, lang ORDER BY n DESC LIMIT 12").all()
+    },
+    interest: {
+      proClicks: one("SELECT COUNT(*) n FROM metrics_events WHERE kind='pro_click'"),
+      playClicks: one("SELECT COUNT(*) n FROM metrics_events WHERE kind='play_click'"),
+      pages: db.prepare("SELECT kind, COUNT(*) n FROM metrics_events WHERE kind LIKE 'page:%' GROUP BY kind ORDER BY n DESC").all()
+    },
+    users: {
+      total: one('SELECT COUNT(*) n FROM users'),
+      newInPeriod: one('SELECT COUNT(*) n FROM users WHERE created_at>=?', since),
+      dau: one('SELECT COUNT(DISTINCT user_id) n FROM tokens WHERE created_at>=?', day),
+      wau: one('SELECT COUNT(DISTINCT user_id) n FROM tokens WHERE created_at>=?', week),
+      mau: one('SELECT COUNT(DISTINCT user_id) n FROM tokens WHERE created_at>=?', month)
+    },
+    activity: {
+      messagesTotal: one('SELECT COUNT(*) n FROM messages'),
+      messagesInPeriod: one('SELECT COUNT(*) n FROM messages WHERE created_at>=?', since),
+      loginsInPeriod: one('SELECT COUNT(*) n FROM tokens WHERE created_at>=?', since)
+    },
+    recent: db.prepare("SELECT kind, detail, country, lang, ip_hash, created_at FROM metrics_events ORDER BY id DESC LIMIT 25").all()
+  });
+});
 
 // Copia consistente de SQLite para guardarla fuera de Render (rama "data").
 app.get('/api/backup', (req, res) => {

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Heph para escuelas — comunicación y clases por video</title>
+  <meta name="description" content="Heph para escuelas: grupos por curso, avisos a familias, videollamadas y comunicación segura con alumnos. Acceso Fundador por USD 5 por persona." />
+  <meta property="og:title" content="Heph para escuelas" />
+  <meta property="og:description" content="Grupos por curso, avisos a familias y clases por video. Licencia Fundador por USD 5." />
+  <link rel="canonical" href="https://nexus-api-cdxi.onrender.com/escuelas" />
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"Product","name":"Heph para escuelas","description":"Comunicación escolar y clases por video con Heph.","brand":{"@type":"Brand","name":"Heph"},"offers":{"@type":"Offer","price":"5","priceCurrency":"USD"}}
+  </script>
+  <style>
+    body{margin:0;background:#0d0e14;color:#f5f5f7;font:16px/1.6 system-ui,Segoe UI,Roboto,sans-serif}
+    header{text-align:center;padding:64px 20px 34px;background:radial-gradient(circle at 50% 0%,#064e3b 0%,#0d0e14 65%)}
+    h1{font-size:clamp(28px,5vw,46px);margin:0 0 12px}main{max-width:900px;margin:auto;padding:28px 20px 70px}
+    .lead{color:#a9adbd;max-width:660px;margin:auto}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin:28px 0}
+    .card{background:#171923;border:1px solid #2a2d3a;border-radius:16px;padding:22px}.card p{color:#a9adbd;margin:8px 0 0}
+    .price{font-size:34px;font-weight:800;color:#fbbf24}.btn{display:inline-block;background:#8b5cf6;color:#fff;padding:14px 24px;border-radius:12px;text-decoration:none;font-weight:700;margin-top:12px}
+    a{color:#c4b5fd}footer{text-align:center;color:#6b7280;padding:30px;border-top:1px solid #2a2d3a;font-size:13px}
+  </style>
+</head>
+<body>
+<header>
+  <h1>Escuela y familias, en el mismo lugar.</h1>
+  <p class="lead">Grupos por curso, avisos, historias y clases por videollamada. Heph hace simple lo que hoy está repartido en diez apps distintas.</p>
+  <a class="btn" id="btn-esc" href="#">Licencia Fundador · USD 5 por persona</a>
+</header>
+<main>
+  <div class="grid">
+    <div class="card"><h2>Grupos por curso</h2><p>Cada división tiene su espacio con avisos, materiales y mensajes ordenados.</p></div>
+    <div class="card"><h2>Familias informadas</h2><p>Mandá avisos y recordatorios a todos los padres sin perderlos entre chats.</p></div>
+    <div class="card"><h2>Clases por video</h2><p>Reuniones y clases con audio y video, desde el celular o la PC.</p></div>
+    <div class="card"><h2>Ingreso simple</h2><p>Solo usuario y contraseña. Sin cuentas de Google ni correos obligatorios.</p></div>
+  </div>
+  <section class="card">
+    <h2>Implementación rápida</h2>
+    <div class="price">USD 5 por persona</div>
+    <p>Pago único de acceso Fundador para docentes y administrativos: anticipación a versiones nuevas, insignia, soporte prioritario y trato directo con el creador.</p>
+    <p>¿Necesitás una licencia para toda la institución o una presentación para el consejo? Escribinos.</p>
+    <a class="btn" id="btn-esc2" href="#">Pedir licencia para mi escuela</a>
+  </section>
+</main>
+<footer>© 2026 Heph · <a href="/descargar">Descargar</a> · <a href="/privacy.html">Privacidad</a></footer>
+<script>
+(async function(){
+  let cfg={};try{cfg=await(await fetch('/config-ventas.json',{cache:'no-store'})).json()}catch(e){}
+  const mail=s=>'mailto:'+(cfg.contactEmail||'ema.maggio.mdm@gmail.com')+'?subject='+encodeURIComponent(s);
+  const url=cfg.payEscuelas||mail('Quiero licencia de Heph para mi escuela');
+  ['btn-esc','btn-esc2'].forEach(id=>{const el=document.getElementById(id);if(el){el.href=url;el.addEventListener('click',()=>{fetch('/api/track',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({event:'escuela_click',page:'/escuelas'})}).catch(()=>{})})}});
+})();
+</script>
+</body>
+</html>

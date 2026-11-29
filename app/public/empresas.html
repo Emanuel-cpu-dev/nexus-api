@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Heph para empresas — chat, videollamadas y comunidades</title>
+  <meta name="description" content="Heph para empresas: comunidades privadas, atención a clientes, videollamadas de equipo y perfil verificado. Acceso Fundador por USD 5 por persona." />
+  <meta property="og:title" content="Heph para empresas" />
+  <meta property="og:description" content="Comunidades privadas, videollamadas y atención a clientes. Licencia Fundador por USD 5." />
+  <link rel="canonical" href="https://nexus-api-cdxi.onrender.com/empresas" />
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"Product","name":"Heph para empresas","description":"Comunidades privadas, videollamadas y atención a clientes con Heph.","brand":{"@type":"Brand","name":"Heph"},"offers":{"@type":"Offer","price":"5","priceCurrency":"USD"}}
+  </script>
+  <style>
+    body{margin:0;background:#0d0e14;color:#f5f5f7;font:16px/1.6 system-ui,Segoe UI,Roboto,sans-serif}
+    header{text-align:center;padding:64px 20px 34px;background:radial-gradient(circle at 50% 0%,#1e3a8a 0%,#0d0e14 65%)}
+    h1{font-size:clamp(28px,5vw,46px);margin:0 0 12px}main{max-width:900px;margin:auto;padding:28px 20px 70px}
+    .lead{color:#a9adbd;max-width:660px;margin:auto}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin:28px 0}
+    .card{background:#171923;border:1px solid #2a2d3a;border-radius:16px;padding:22px}.card p{color:#a9adbd;margin:8px 0 0}
+    .price{font-size:34px;font-weight:800;color:#fbbf24}.btn{display:inline-block;background:#8b5cf6;color:#fff;padding:14px 24px;border-radius:12px;text-decoration:none;font-weight:700;margin-top:12px}
+    a{color:#c4b5fd}footer{text-align:center;color:#6b7280;padding:30px;border-top:1px solid #2a2d3a;font-size:13px}
+  </style>
+</head>
+<body>
+<header>
+  <h1>Tu empresa, más cerca de la gente.</h1>
+  <p class="lead">Un solo lugar para tu equipo y tus clientes: chat, videollamadas, comunidades y avisos. Con la misma cuenta que usás en Heph.</p>
+  <a class="btn" id="btn-emp" href="#">Licencia Fundador · USD 5 por persona</a>
+</header>
+<main>
+  <div class="grid">
+    <div class="card"><h2>Comunidades privadas</h2><p>Agrupá clientes, proveedores o empleados en espacios propios con normas y administradores.</p></div>
+    <div class="card"><h2>Atención directa</h2><p>Respondé mensajes y llamadas desde la misma app, sin depender de decenas de grupos dispersos.</p></div>
+    <div class="card"><h2>Videollamadas</h2><p>Reuniones de equipo y llamadas con clientes, con audio y video en calidad adaptativa.</p></div>
+    <div class="card"><h2>Perfil verificado</h2><p>Identidad clara para que tus clientes sepan que hablan con tu empresa.</p></div>
+  </div>
+  <section class="card">
+    <h2>Así de simple: USD 5 por persona, pago único</h2>
+    <div class="price">USD 5</div>
+    <p>Acceso Fundador para cada persona de tu equipo: anticipación a nuevas versiones, insignia, soporte prioritario y canal directo con el creador. Sin mensualidades y sin cobros ocultos adentro de la app.</p>
+    <p>¿Querés una licencia por equipo grande, marca propia o integración? Escribinos y lo armamos.</p>
+    <a class="btn" id="btn-emp2" href="#">Pedir licencia de equipo</a>
+  </section>
+</main>
+<footer>© 2026 Heph · <a href="/descargar">Descargar</a> · <a href="/privacy.html">Privacidad</a></footer>
+<script>
+(async function(){
+  let cfg={};try{cfg=await(await fetch('/config-ventas.json',{cache:'no-store'})).json()}catch(e){}
+  const mail=s=>'mailto:'+(cfg.contactEmail||'ema.maggio.mdm@gmail.com')+'?subject='+encodeURIComponent(s);
+  const url=cfg.payEmpresas||mail('Quiero licencia de Heph para mi empresa');
+  ['btn-emp','btn-emp2'].forEach(id=>{const el=document.getElementById(id);if(el){el.href=url;el.addEventListener('click',()=>{fetch('/api/track',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({event:'empresa_click',page:'/empresas'})}).catch(()=>{})})}});
+})();
+</script>
+</body>
+</html>
