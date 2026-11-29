@@ -178,6 +178,23 @@ export default function Auth({ onAuthenticated }) {
       <main className="lp-main">
         <section className="lp-hero">
           <div className="lp-hero-copy">
+            <div className="lp-hero-logo" aria-label="HEPH, conectados">
+              <svg className="lp-logo-rays" viewBox="0 0 460 150" aria-hidden="true">
+                <g stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                  <path d="M34 72 L8 58" />
+                  <path d="M34 94 L10 110" />
+                  <path d="M426 72 L452 58" />
+                  <path d="M426 94 L450 110" />
+                  <path d="M148 24 L132 10" />
+                  <path d="M312 24 L328 10" />
+                  <path d="M148 132 L132 146" />
+                  <path d="M312 132 L328 146" />
+                </g>
+                <ellipse className="lp-logo-orbit" cx="230" cy="82" rx="202" ry="56" />
+              </svg>
+              <span className="lp-logo-word">HEPH</span>
+              <span className="lp-logo-tag">· conectados ·</span>
+            </div>
             <p className="lp-eyebrow">Red social propia · Argentina</p>
             <h1>Tu gente, tus conversaciones, tu servidor.</h1>
             <p className="lp-lead">

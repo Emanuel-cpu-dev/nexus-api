@@ -193,8 +193,11 @@ p { margin: 6px 0 12px; }
   display: grid; place-items: center; width: 28px; height: 28px;
   background: var(--lp-ink); color: #fff; border-radius: 3px;
   font: 700 13px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+  box-shadow: 1px 1px 0 var(--lp-teal), 2px 2px 0 var(--lp-teal),
+              3px 3px 0 var(--lp-teal-dark), 4px 4px 8px rgba(21, 25, 28, .18);
+  transform: translate(-1px, -1px);
 }
-.lp-brand b { font-size: 15px; letter-spacing: .16em; font-weight: 800; }
+.lp-brand b { font-size: 15px; letter-spacing: .16em; font-weight: 800; text-shadow: 1px 1px 0 rgba(15, 100, 92, .28); }
 .lp-nav-inner nav { display: flex; gap: 22px; margin-right: auto; }
 .lp-nav-inner nav a { color: var(--lp-ink-soft); text-decoration: none; font-size: 13px; font-weight: 600; }
 .lp-nav-inner nav a:hover { color: var(--lp-teal); }
@@ -203,6 +206,42 @@ p { margin: 6px 0 12px; }
   border: 1px solid var(--lp-ink); padding: 8px 16px; border-radius: 3px;
 }
 .lp-nav-login:hover { background: var(--lp-ink); color: #fff; }
+
+/* Marca 3D propia: relieve sólido, chispa terracota y órbita que se dibuja. */
+.lp-hero-logo {
+  position: relative; width: max-content; max-width: 100%;
+  margin: 0 0 16px; padding: 0 8px; color: var(--lp-clay);
+}
+.lp-logo-rays {
+  position: absolute; left: -8px; right: -8px; top: -16px; bottom: -8px;
+  width: calc(100% + 16px); height: calc(100% + 24px);
+  overflow: visible; pointer-events: none; opacity: .6;
+}
+.lp-logo-rays g path { animation: lp-ray 3.4s ease-in-out infinite; }
+.lp-logo-rays g path:nth-child(odd) { animation-delay: .5s; }
+.lp-logo-rays g path:nth-child(3n) { animation-delay: 1s; }
+.lp-logo-orbit {
+  fill: none; stroke: var(--lp-teal); stroke-width: 1.5;
+  stroke-dasharray: 7 11; opacity: .65;
+  animation: lp-dash 4s linear infinite;
+}
+.lp-logo-word {
+  position: relative; z-index: 1; display: block;
+  font: 900 clamp(62px, 8.6vw, 104px)/.86 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  letter-spacing: -.075em; color: var(--lp-ink);
+  text-shadow:
+    -1px -1px 0 rgba(255, 255, 255, .7),
+    1px 1px 0 #1a6f66, 2px 2px 0 #1a6f66, 3px 3px 0 #186a62,
+    4px 4px 0 #17645d, 5px 5px 0 #155e58, 6px 6px 0 #145853,
+    7px 7px 0 #12524d, 8px 8px 0 #104c48, 9px 9px 0 #0e4643,
+    10px 10px 0 #0c403d,
+    15px 17px 24px rgba(21, 25, 28, .26);
+}
+.lp-logo-tag {
+  position: relative; z-index: 1; display: block; margin: 10px 0 0 4px;
+  font: 600 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: .22em; color: var(--lp-clay); text-transform: lowercase;
+}
 
 .lp-main { max-width: 1180px; margin: 0 auto; padding: 0 28px 40px; }
 .lp-hero {
@@ -364,14 +403,21 @@ p { margin: 6px 0 12px; }
   100% { box-shadow: 0 0 0 0 rgba(15, 100, 92, 0); }
 }
 @keyframes lp-flow { to { stroke-dashoffset: -1; } }
+@keyframes lp-ray { 0%, 100% { opacity: .3; } 50% { opacity: 1; } }
+@keyframes lp-dash { to { stroke-dashoffset: -36; } }
+@keyframes lp-logo-in {
+  from { opacity: 0; transform: translate3d(0, 18px, 0) scale(.94); filter: blur(4px); }
+  to { opacity: 1; transform: none; filter: blur(0); }
+}
 
 .lp-nav { animation: lp-rise .7s ease both; }
 .lp-hero-copy > * { animation: lp-rise .8s cubic-bezier(.22, .7, .24, 1) var(--d, 0ms) both; }
-.lp-hero-copy > :nth-child(1) { --d: 80ms; }
-.lp-hero-copy > :nth-child(2) { --d: 200ms; }
-.lp-hero-copy > :nth-child(3) { --d: 320ms; }
+.lp-hero-copy > :nth-child(1) { --d: 60ms; animation-name: lp-logo-in; animation-duration: .9s; }
+.lp-hero-copy > :nth-child(2) { --d: 220ms; }
+.lp-hero-copy > :nth-child(3) { --d: 340ms; }
 .lp-hero-copy > :nth-child(4) { --d: 460ms; }
 .lp-hero-copy > :nth-child(5) { --d: 560ms; }
+.lp-hero-copy > :nth-child(6) { --d: 640ms; }
 .lp-access { animation: lp-panel-in .85s cubic-bezier(.22, .7, .24, 1) .25s both; }
 .reveal {
   opacity: 0; transform: translate3d(0, 20px, 0);
@@ -381,16 +427,20 @@ p { margin: 6px 0 12px; }
 .reveal.is-visible { opacity: 1; transform: none; }
 
 @media (max-width: 1100px) {
-  .lp-hero { gap: 40px; padding: 48px 0 40px; }
+  .lp-hero { gap: 40px; padding: 26px 0 34px; }
   .lp-hero h1 { font-size: clamp(34px, 4.4vw, 50px); }
   .lp-lead { margin-bottom: 22px; }
-  .lp-access { padding: 18px; }
-  .lp-access-head { padding-bottom: 12px; margin-bottom: 14px; }
-  .auth-card form { gap: 12px; }
+  .lp-hero-logo { margin-bottom: 8px; }
+  .lp-logo-word { font-size: clamp(58px, 7.6vw, 84px); }
+  .lp-access { padding: 14px; }
+  .lp-access-head { padding-bottom: 9px; margin-bottom: 10px; }
+  .auth-card form { gap: 9px; }
+  .auth-card input[type='text'], .auth-card input[type='password'] { padding: 9px 10px; }
+  .lp-access-foot { margin-top: 10px; }
 }
 
 @media (max-width: 900px) {
-  .lp-hero { grid-template-columns: 1fr; gap: 34px; padding-top: 44px; }
+  .lp-hero { grid-template-columns: 1fr; gap: 34px; padding-top: 32px; }
   .lp-features { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .lp-shots { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .lp-split { grid-template-columns: 1fr; gap: 22px; }
@@ -400,7 +450,10 @@ p { margin: 6px 0 12px; }
   .lp-nav-inner { padding: 0 16px; gap: 14px; }
   .lp-nav-inner nav { display: none; }
   .lp-main { padding: 0 16px 30px; }
-  .lp-hero { padding: 34px 0 36px; }
+  .lp-hero { padding: 28px 0 36px; }
+  .lp-hero-logo { margin-bottom: 6px; }
+  .lp-logo-word { font-size: clamp(54px, 17vw, 80px); }
+  .lp-logo-tag { font-size: 10px; letter-spacing: .18em; margin-top: 8px; }
   .lp-hero h1 { font-size: 36px; }
   .lp-lead { font-size: 15px; }
   .lp-actions { gap: 12px; }
@@ -424,6 +477,7 @@ p { margin: 6px 0 12px; }
   .lp-net-draw { stroke-dashoffset: 0 !important; transition: none !important; }
   .lp-net-flow { animation: none !important; opacity: 0 !important; }
   .lp-net-node i { animation: none !important; }
+  .lp-logo-rays g path, .lp-logo-orbit { animation: none !important; opacity: .5 !important; }
 }
 
 .loading-screen { height: 100%; display: flex; flex-direction: column; gap: 16px; align-items: center; justify-content: center; color: var(--muted); }
