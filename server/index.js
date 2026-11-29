@@ -61,7 +61,7 @@ app.use((req, _res, next) => {
 });
 
 // Botones de interés: rpc = "quiero ser Fundador por USD 5", etc.
-const trackedClicks = new Set(['pro_click', 'play_click', 'apk_click', 'empresa_click', 'escuela_click', 'enterprise_click']);
+const trackedClicks = new Set(['pro_click', 'play_click', 'apk_click', 'empresa_click', 'escuela_click', 'enterprise_click', 'contacto_click']);
 app.post('/api/track', (req, res) => {
   const event = String(req.body?.event || '');
   if (trackedClicks.has(event)) logEvent(event, req, String(req.body?.page || '').slice(0, 80));

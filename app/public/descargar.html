@@ -102,7 +102,7 @@
     <details><summary>¿Quién hizo Heph?</summary><p>Emanuel Nicolás Maggio De Maggi, usuario administrador emaggi22.</p></details>
   </section>
 </main>
-<footer>© 2026 Heph · Creador y único titular: Emanuel Nicolás Maggio De Maggi (emaggi22) · <a href="/privacy.html">Privacidad</a></footer>
+<footer>© 2026 Heph · Creador y único titular: Emanuel Nicolás Maggio De Maggi (emaggi22) · <a id="btn-contacto" href="#">Hablar conmigo por WhatsApp</a> · <a href="/privacy.html">Privacidad</a></footer>
 <script>
 (async function(){
   let cfg={};
@@ -117,6 +117,11 @@
   ['btn-pro','btn-pro2'].forEach(id=>document.getElementById(id)?.addEventListener('click',()=>track('pro_click')));
   bp?.addEventListener('click',()=>track('play_click'));
   apk?.addEventListener('click',()=>track('apk_click'));
+  const contacto=document.getElementById('btn-contacto');
+  if(contacto){
+    contacto.href=cfg.contactWhatsapp||mail('Quiero hablar con el creador de Heph');
+    contacto.addEventListener('click',()=>track('contacto_click'));
+  }
 })();
 </script>
 </body>

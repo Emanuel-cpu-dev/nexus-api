@@ -32,20 +32,23 @@ Si no cargás `ANALYTICS_KEY` en Render, el endpoint responde `401 No autorizado
 - **Clics en Insider**: interés real en pagar USD 5. Si este número crece, es momento de poner el link de cobro.
 - **País**: si ponés Cloudflare delante de Render, llega automáticamente la cabecera `CF-IPCountry`. Si no, se usa el idioma del navegador como aproximación.
 
-## Cómo poner los links de cobro
+## Cómo se cobra y cómo te contactan
 
-Editá `app/public/config-ventas.json`:
+Todos los botones de pago y contacto redirigen a tu WhatsApp (`https://wa.me/5493516990418`) con un mensaje preescrito según el caso: Acceso Insider, empresas, escuelas, Enterprise/desarrollo y contacto general. El visitante solo aprieta “Enviar”.
+
+Editá `app/public/config-ventas.json` si querés cambiar los destinos:
 
 ```json
 {
-  "payPro5": "TU_LINK_DE_COBRO",
-  "payEmpresas": "TU_LINK_DE_COBRO",
-  "payEscuelas": "TU_LINK_DE_COBRO",
-  "payEnterprise": "TU_LINK_DE_COBRO",
+  "payPro5": "URL_DE_WHATSAPP_O_LINK_DE_COBRO",
+  "payEmpresas": "URL_DE_WHATSAPP_O_LINK_DE_COBRO",
+  "payEscuelas": "URL_DE_WHATSAPP_O_LINK_DE_COBRO",
+  "payEnterprise": "URL_DE_WHATSAPP_O_LINK_DE_COBRO",
+  "contactWhatsapp": "URL_DE_WHATSAPP_GENERAL",
   "playUrl": "LINK_DE_TU_APP_EN_PLAY",
   "apkUrl": "/Nexus.apk",
   "contactEmail": "ema.maggio.mdm@gmail.com"
 }
 ```
 
-Mientras los campos estén vacíos, los botones abren un correo al titular. No hace falta tocar el código ni recompilar la APK.
+Si un campo queda vacío, el botón abre un correo al titular. No hace falta tocar el código ni recompilar la APK. En el panel aparecen los clics en cada botón, incluido “Hablar conmigo por WhatsApp”.
