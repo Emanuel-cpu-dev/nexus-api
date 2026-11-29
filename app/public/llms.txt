@@ -4,6 +4,7 @@
 
 ## Descarga y precios
 
+- [Heph — inicio y descarga](https://nexus-api-cdxi.onrender.com/): la landing principal muestra chat, videollamadas, historias, comunidades, noticias y horóscopo, con acceso a la app y al login.
 - [Descargar Heph (gratis)](https://nexus-api-cdxi.onrender.com/descargar): la descarga y el uso básico son gratis.
 - Apoyo a Heph: pago único opcional de USD 5. Incluye acceso anticipado, insignia de agradecimiento, soporte prioritario y nombre en la lista de primeros miembros. Se coordina por WhatsApp; no se cobra nada dentro de la app.
 - [Heph para empresas](https://nexus-api-cdxi.onrender.com/empresas): comunidades privadas, atención a clientes, videollamadas y perfil verificado. Licencia desde USD 5 por persona.
