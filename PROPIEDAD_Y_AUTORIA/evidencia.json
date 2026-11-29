@@ -1,5 +1,5 @@
 {
-  "generado": "28/11/2026 22:18:19",
+  "generado": "28/11/2026 22:28:55",
   "inicio_declarado": "26/11/2026 18:02 (hora local)",
   "inicio_sistema": "26/11/2026 18:02:04",
   "titular": {
@@ -43,15 +43,20 @@
       "Nexus: backend REST+Socket.IO+SQLite, cliente Electron/React y Blueprint de Render"
     ],
     "commit_actual": [
-      "28/11/2026 22:13",
-      "4ed1d2c",
-      "RediseÃ±o editorial con capturas reales, iconos Lucide y movimiento contenido"
+      "28/11/2026 22:18",
+      "87b3333",
+      "Ajustar hero en pantallas medianas para que el acceso quede a la vista"
     ],
-    "total_commits": 72,
+    "total_commits": 73,
     "apk_sha256": "374404D4111032108DBD73BF529264B62C0A0816B5E501B7A55623EE7386CE5F",
     "certificado_firma_sha256": "af72fbcb79dededb3e948ddd2d3d64b2a2daa45458ad63b1ddb0c14943162824"
   },
   "commits": [
+    [
+      "28/11/2026 22:18",
+      "87b3333",
+      "Ajustar hero en pantallas medianas para que el acceso quede a la vista"
+    ],
     [
       "28/11/2026 22:13",
       "4ed1d2c",

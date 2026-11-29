@@ -41,12 +41,12 @@
   }
   </script>
   <style>
-    :root{--paper:#f4f2ed;--ink:#15191c;--soft:#3e464b;--muted:#61696d;--rule:#d9d6cd;--teal:#0f645c;--teal-d:#0b4f49}
+    :root{--paper:#f4f2ed;--ink:#15191c;--soft:#3e464b;--muted:#61696d;--rule:#d9d6cd;--teal:#0f645c;--teal-d:#0b4f49;--clay:#a2593b;--cream:#efeae0}
     *{box-sizing:border-box}
     html{scroll-behavior:smooth}
     body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;-webkit-font-smoothing:antialiased}
     a{color:var(--teal)}
-    .mono{font:600 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--teal)}
+    .mono{font:600 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--clay)}
     .nav{position:sticky;top:0;z-index:20;background:rgba(244,242,237,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--rule);animation:rise .7s ease both}
     .nav-in{max-width:1180px;margin:0 auto;height:64px;padding:0 28px;display:flex;align-items:center;gap:34px}
     .brand{display:flex;align-items:center;gap:9px;text-decoration:none;color:var(--ink)}
@@ -79,6 +79,7 @@
     .shot.is-visible img{transform:scale(1)}
     .shot-cap{color:var(--muted);font-size:13px;margin:12px 0 0}
     section.block{padding:60px 0;border-top:1px solid var(--rule)}
+    .net-section{background:var(--cream)}
     .head{margin-bottom:30px}
     .head h2{font-size:32px;letter-spacing:-.035em;line-height:1.15;margin:12px 0 0}
     .head p{color:var(--muted);font-size:14px;margin:8px 0 0}
@@ -99,7 +100,7 @@
     .nodes{position:relative;display:grid;grid-template-columns:repeat(4,1fr)}
     .node{text-align:center;opacity:0;transform:scale(.86);transition:opacity .5s ease var(--d,0ms),transform .5s cubic-bezier(.2,.8,.3,1.2) var(--d,0ms)}
     .net.is-visible .node{opacity:1;transform:none}
-    .node i{display:block;width:14px;height:14px;margin:0 auto 14px;border:2px solid var(--teal);border-radius:50%;background:var(--paper)}
+    .node i{display:block;width:14px;height:14px;margin:0 auto 14px;border:2px solid var(--teal);border-radius:50%;background:var(--cream)}
     .net.is-visible .node i{animation:pulse 2.6s ease-out infinite;animation-delay:var(--d,0ms)}
     .node b{display:block;font-size:14px}.node span{display:block;font-size:12px;color:var(--muted);margin-top:3px}
     .phones{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
@@ -116,7 +117,7 @@
     summary{cursor:pointer;font-weight:700;font-size:14px}
     details p{color:var(--soft);font-size:14px;margin:10px 0 0}
     .cta{background:var(--ink);color:#fff;border-radius:4px;padding:34px 38px;margin:20px 0 0;display:flex;align-items:center;justify-content:space-between;gap:30px}
-    .cta .mono{color:#8fd3c9}
+    .cta .mono{color:#e6b49b}
     .cta h2{font-size:28px;letter-spacing:-.03em;margin:12px 0 8px}
     .cta p{color:#c4c8c6;font-size:14px;margin:0;max-width:520px}
     .btn-light{background:transparent;color:#fff;border-color:#8a918f;white-space:nowrap}.btn-light:hover{background:#fff;color:var(--ink)}
@@ -156,13 +157,13 @@
       </div>
       <p class="fine">Gratis. El apoyo de USD 5 es opcional y se coordina por WhatsApp.</p>
     </div>
-    <div class="hero-phone"><img src="/screens/chats.jpg" alt="Conversaciones de Heph en el celular" /></div>
+    <div class="hero-phone"><img src="/screens/chats.jpg" alt="Vista de ejemplo de conversaciones de Heph en el celular" /></div>
   </section>
 
   <section class="shot reveal" aria-label="Heph en la computadora">
     <div class="shot-bar"><i></i><i></i><i></i><span>heph · escritorio</span></div>
-    <img src="/screens/heph-pc.jpg" alt="Heph en la computadora: menú, mensajes directos y publicaciones" loading="lazy" />
-    <p class="shot-cap">La misma cuenta en la PC: menú, mensajes, avisos, noticias y comunidades.</p>
+    <img src="/screens/heph-pc.jpg" alt="Vista de ejemplo de Heph en la computadora: menú, mensajes directos y publicaciones" loading="lazy" />
+    <p class="shot-cap">La misma cuenta en la PC: menú, mensajes, avisos, noticias y comunidades. Usuarios y textos de ejemplo.</p>
   </section>
 
   <section class="block" id="funciones">
@@ -177,7 +178,7 @@
     </div>
   </section>
 
-  <section class="block">
+  <section class="block net-section">
     <div class="head reveal"><span class="mono">02 / Conexión</span><h2>Un solo hilo entre vos y tu gente</h2><p>Mensajes, comunidades y noticias comparten la misma cuenta.</p></div>
     <div class="net reveal">
       <div class="net-line" aria-hidden="true"><svg viewBox="0 0 100 2" preserveAspectRatio="none"><path class="net-track" d="M0 1 H100"/><path class="net-draw" d="M0 1 H100" pathLength="1"/><path class="net-flow" d="M0 1 H100" pathLength="1"/></svg></div>
@@ -191,13 +192,13 @@
   </section>
 
   <section class="block" id="pantallas">
-    <div class="head reveal"><span class="mono">03 / Pantallas</span><h2>Así se ve en el celular</h2><p>Capturas reales de la app, sin dibujos ni maquetas.</p></div>
+    <div class="head reveal"><span class="mono">03 / Pantallas</span><h2>Así se ve en el celular</h2><p>Vistas de ejemplo con datos ficticios: la interfaz es Heph, las conversaciones no son de nadie.</p></div>
     <div class="phones">
-      <div class="phone reveal" style="--d:0ms"><div class="phone-frame"><img src="/screens/chats.jpg" alt="Lista de conversaciones de Heph" loading="lazy" /></div><b>Mensajes</b></div>
-      <div class="phone reveal" style="--d:100ms"><div class="phone-frame"><img src="/screens/inicio.jpg" alt="Inicio de Heph con publicaciones" loading="lazy" /></div><b>Inicio</b></div>
-      <div class="phone reveal" style="--d:200ms"><div class="phone-frame"><img src="/screens/historias.jpg" alt="Historias y noticias dentro de Heph" loading="lazy" /></div><b>Historias y noticias</b></div>
-      <div class="phone reveal" style="--d:300ms"><div class="phone-frame"><img src="/screens/horoscopo.jpg" alt="Horóscopo diario de Heph" loading="lazy" /></div><b>Horóscopo</b></div>
-      <div class="phone reveal" style="--d:400ms"><div class="phone-frame"><img src="/screens/ubicacion.jpg" alt="Ubicación compartida entre amigos" loading="lazy" /></div><b>Ubicación</b></div>
+      <div class="phone reveal" style="--d:0ms"><div class="phone-frame"><img src="/screens/chats.jpg" alt="Vista de ejemplo de conversaciones de Heph" loading="lazy" /></div><b>Mensajes</b></div>
+      <div class="phone reveal" style="--d:100ms"><div class="phone-frame"><img src="/screens/inicio.jpg" alt="Vista de ejemplo del inicio de Heph" loading="lazy" /></div><b>Inicio</b></div>
+      <div class="phone reveal" style="--d:200ms"><div class="phone-frame"><img src="/screens/historias.jpg" alt="Vista de ejemplo de historias y noticias de Heph" loading="lazy" /></div><b>Historias y noticias</b></div>
+      <div class="phone reveal" style="--d:300ms"><div class="phone-frame"><img src="/screens/horoscopo.jpg" alt="Vista de ejemplo del horóscopo de Heph" loading="lazy" /></div><b>Horóscopo</b></div>
+      <div class="phone reveal" style="--d:400ms"><div class="phone-frame"><img src="/screens/ubicacion.jpg" alt="Vista de ejemplo de ubicación compartida en Heph" loading="lazy" /></div><b>Ubicación</b></div>
     </div>
   </section>
 

@@ -21,11 +21,11 @@ const FEATURES = [
 ];
 
 const SHOTS = [
-  { src: '/screens/chats.jpg', label: 'Mensajes', alt: 'Lista de conversaciones de Heph en el celular' },
-  { src: '/screens/inicio.jpg', label: 'Inicio', alt: 'Inicio de Heph con publicaciones y amigos' },
-  { src: '/screens/historias.jpg', label: 'Historias y noticias', alt: 'Historias y noticias dentro de Heph' },
-  { src: '/screens/horoscopo.jpg', label: 'Horóscopo', alt: 'Horóscopo diario de Heph en el celular' },
-  { src: '/screens/ubicacion.jpg', label: 'Ubicación', alt: 'Ubicación compartida entre amigos en Heph' }
+  { src: '/screens/chats.jpg', label: 'Mensajes', alt: 'Vista de ejemplo de conversaciones de Heph en el celular' },
+  { src: '/screens/inicio.jpg', label: 'Inicio', alt: 'Vista de ejemplo del inicio de Heph con publicaciones y amigos' },
+  { src: '/screens/historias.jpg', label: 'Historias y noticias', alt: 'Vista de ejemplo de historias y noticias de Heph' },
+  { src: '/screens/horoscopo.jpg', label: 'Horóscopo', alt: 'Vista de ejemplo del horóscopo de Heph en el celular' },
+  { src: '/screens/ubicacion.jpg', label: 'Ubicación', alt: 'Vista de ejemplo de ubicación compartida en Heph' }
 ];
 
 const NODES = [
@@ -286,8 +286,8 @@ export default function Auth({ onAuthenticated }) {
 
         <section className="lp-shot reveal" aria-label="Heph en la computadora">
           <div className="lp-shot-bar"><i /><i /><i /><span>heph · escritorio</span></div>
-          <img src="/screens/heph-pc.jpg" alt="Heph en la computadora: menú, mensajes directos y publicaciones" loading="lazy" />
-          <p className="lp-shot-cap">La misma cuenta en la PC: menú, mensajes, avisos, noticias y comunidades.</p>
+          <img src="/screens/heph-pc.jpg" alt="Vista de ejemplo de Heph en la computadora: menú, mensajes directos y publicaciones" loading="lazy" />
+          <p className="lp-shot-cap">La misma cuenta en la PC: menú, mensajes, avisos, noticias y comunidades. Usuarios y textos de ejemplo.</p>
         </section>
 
         <section className="lp-section" id="funciones">
@@ -328,7 +328,7 @@ export default function Auth({ onAuthenticated }) {
           <div className="lp-section-head reveal">
             <span>03 / Pantallas</span>
             <h2>Así se ve en el celular</h2>
-            <p>Capturas reales de la app, sin dibujos ni maquetas.</p>
+            <p>Vistas de ejemplo con datos ficticios: la interfaz es Heph, las conversaciones no son de nadie.</p>
           </div>
           <div className="lp-shots">
             {SHOTS.map((shot, index) => (

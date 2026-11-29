@@ -166,6 +166,8 @@ p { margin: 6px 0 12px; }
   --lp-rule: #d9d6cd;
   --lp-teal: #0f645c;
   --lp-teal-dark: #0b4f49;
+  --lp-clay: #a2593b;
+  --lp-cream: #efeae0;
 }
 
 .auth-screen {
@@ -209,7 +211,7 @@ p { margin: 6px 0 12px; }
 }
 .lp-eyebrow, .lp-section-head > span, .lp-split > div > span, .lp-cta > div > span {
   font: 600 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
-  letter-spacing: .14em; color: var(--lp-teal); text-transform: uppercase;
+  letter-spacing: .14em; color: var(--lp-clay); text-transform: uppercase;
 }
 .lp-hero h1 {
   font-size: clamp(36px, 4.6vw, 58px); line-height: 1.03;
@@ -281,6 +283,7 @@ p { margin: 6px 0 12px; }
 .lp-shot-cap { color: var(--lp-muted); font-size: 13px; margin: 12px 0 0; }
 
 .lp-section { padding: 60px 0; border-top: 1px solid var(--lp-rule); }
+.lp-net-section { background: var(--lp-cream); }
 .lp-section-head { margin-bottom: 30px; }
 .lp-section-head h2, .lp-split h2 { font-size: 32px; letter-spacing: -.035em; line-height: 1.15; margin: 12px 0 0; }
 .lp-section-head p { color: var(--lp-muted); font-size: 14px; margin: 8px 0 0; }
@@ -307,7 +310,7 @@ p { margin: 6px 0 12px; }
 .lp-net.is-visible .lp-net-node { opacity: 1; transform: none; }
 .lp-net-node i {
   display: block; width: 14px; height: 14px; margin: 0 auto 14px;
-  border: 2px solid var(--lp-teal); border-radius: 50%; background: var(--lp-paper);
+  border: 2px solid var(--lp-teal); border-radius: 50%; background: var(--lp-cream);
 }
 .lp-net.is-visible .lp-net-node i { animation: lp-pulse 2.6s ease-out infinite; animation-delay: var(--d, 0ms); }
 .lp-net-node b { display: block; font-size: 14px; }
@@ -334,7 +337,7 @@ p { margin: 6px 0 12px; }
   background: var(--lp-ink); color: #fff; border-radius: 4px; padding: 34px 38px;
   margin: 20px 0 0; display: flex; align-items: center; justify-content: space-between; gap: 30px;
 }
-.lp-cta > div > span { color: #8fd3c9; }
+.lp-cta > div > span { color: #e6b49b; }
 .lp-cta h2 { font-size: 28px; letter-spacing: -.03em; margin: 12px 0 8px; }
 .lp-cta p { color: #c4c8c6; font-size: 14px; margin: 0; max-width: 520px; }
 .lp-btn-light { background: transparent; color: #fff; border-color: #8a918f; white-space: nowrap; }
