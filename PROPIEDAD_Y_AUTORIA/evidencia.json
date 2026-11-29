@@ -1,5 +1,5 @@
 {
-  "generado": "28/11/2026 23:30:12",
+  "generado": "28/11/2026 23:45:31",
   "inicio_declarado": "26/11/2026 18:02 (hora local)",
   "inicio_sistema": "26/11/2026 18:02:04",
   "titular": {
@@ -17,8 +17,8 @@
     "stack": "Electron + React/Vite | Node + Express + Socket.IO + node:sqlite | Capacitor/Android"
   },
   "version_ui": {
-    "code": 37,
-    "name": "1.36",
+    "code": 38,
+    "name": "1.37",
     "render": {
       "uiCode": 37,
       "uiVersion": "1.36",
@@ -26,8 +26,8 @@
     }
   },
   "version_apk": {
-    "code": 32,
-    "name": "1.36",
+    "code": 33,
+    "name": "1.37",
     "render": {
       "versionCode": 32,
       "versionName": "1.36",
@@ -43,15 +43,20 @@
       "Nexus: backend REST+Socket.IO+SQLite, cliente Electron/React y Blueprint de Render"
     ],
     "commit_actual": [
-      "28/11/2026 23:16",
-      "2db1342",
-      "Sumar canales oficiales de todas las confederaciones al futbol"
+      "28/11/2026 23:30",
+      "06a5a10",
+      "Completar directorio mundial de futbol oficial gratis y radios por pais"
     ],
-    "total_commits": 78,
-    "apk_sha256": "374404D4111032108DBD73BF529264B62C0A0816B5E501B7A55623EE7386CE5F",
+    "total_commits": 79,
+    "apk_sha256": "9367EEA3E873713AB366AB51217EBDF4851F5ECECE4DDBD0FD69CFD7B79CAC8B",
     "certificado_firma_sha256": "af72fbcb79dededb3e948ddd2d3d64b2a2daa45458ad63b1ddb0c14943162824"
   },
   "commits": [
+    [
+      "28/11/2026 23:30",
+      "06a5a10",
+      "Completar directorio mundial de futbol oficial gratis y radios por pais"
+    ],
     [
       "28/11/2026 23:16",
       "2db1342",

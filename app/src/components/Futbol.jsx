@@ -6,9 +6,9 @@ const CONTACT_URL = 'https://wa.me/5493516990418';
 
 const SOURCES = [
   {
-    name: 'FIFA+',
+    name: 'FIFA+ en DAZN',
     detail: 'Partidos completos, resúmenes y transmisiones oficiales gratis con cuenta.',
-    url: 'https://plus.fifa.com/'
+    url: 'https://www.fifa.com/dazn'
   },
   {
     name: 'FIFA en YouTube',
@@ -94,7 +94,7 @@ const TV_SOURCES = [
   { country: 'Sudáfrica', name: 'SABC Sport', url: 'https://www.sabcsport.com/', kind: 'En vivo y resúmenes', note: 'Servicio público sudafricano.' },
   { country: 'Canadá', name: 'CBC Sports', url: 'https://www.cbc.ca/sports', kind: 'En vivo y resúmenes', note: 'Servicio público canadiense.' },
   { country: 'Estados Unidos', name: 'CBS Sports', url: 'https://www.cbssports.com/', kind: 'En vivo parcial y resúmenes', note: 'Televisión abierta estadounidense.' },
-  { country: "Global", name: "FIFA+ en DAZN", url: "https://www.dazn.com/fifaplus", kind: "En vivo y resúmenes", note: "Servicio oficial de FIFA migrado a DAZN; gratis con registro. Puede tener exclusiones geográficas." },
+  { country: "Global", name: "FIFA+ en DAZN", url: "https://www.fifa.com/dazn", kind: "En vivo y resúmenes", note: "Servicio oficial de FIFA migrado a DAZN; gratis con registro. Puede tener exclusiones geográficas." },
   { country: "Global", name: "CONMEBOL", url: "https://www.conmebol.com/", kind: "En vivo y resúmenes", note: "Portal oficial de la Confederación Sudamericana;noticias, resultados y contenidos de sus torneos." },
   { country: "Global", name: "Libertadores · GOL español", url: "https://gol.conmebol.com/libertadores/es", kind: "En vivo y resúmenes", note: "Portal oficial de CONMEBOL; partidos en vivo según disponibilidad y resúmenes en español." },
   { country: "Global", name: "Libertadores · GOL inglés", url: "https://gol.conmebol.com/libertadores/en", kind: "En vivo y resúmenes", note: "Directos selectos y resúmenes de Libertadores con señal en inglés." },
@@ -123,8 +123,6 @@ const TV_SOURCES = [
   { country: "Paraguay", name: "Selección Paraguaya YouTube", url: "https://www.youtube.com/channel/UCbG-IYEesqzV-vxZILoKY2w", kind: "Solo resúmenes", note: "Canal oficial de la selección paraguaya." },
   { country: "Bolivia", name: "Bolivia TV", url: "https://www.boliviatv.bo/", kind: "En vivo y resúmenes", note: "Emisora pública estatal boliviana." },
   { country: "Bolivia", name: "Bolivia TV · Deportes", url: "https://www.boliviatv.bo/principal/deportivo.php", kind: "En vivo y resúmenes", note: "Sección deportiva oficial de Bolivia TV." },
-  { country: "Bolivia", name: "Bolivia TV · En vivo 1", url: "https://www.boliviatv.bo/vivo71.php", kind: "En vivo", note: "Señal en vivo oficial; incluye fútbol cuando está en programación." },
-  { country: "Bolivia", name: "Bolivia TV · En vivo 2", url: "https://www.boliviatv.bo/vivo72.php", kind: "En vivo", note: "Señal en vivo oficial; incluye fútbol cuando está en programación." },
   { country: "Perú", name: "TV Perú · Todo Fútbol", url: "https://www.tvperu.gob.pe/programas/todo-futbol", kind: "Solo resúmenes", note: "Programa oficial de TV Perú; Liga 1 en vivo va por su plataforma de pago." },
   { country: "Perú", name: "TV Perú Deportes", url: "https://www.tvperu.gob.pe/programas/tvperu-deportes", kind: "Solo resúmenes", note: "Noticias y resúmenes de fútbol de la emisora pública peruana." },
   { country: "Colombia", name: "Señal Colombia · Deportes", url: "https://www.senalcolombia.tv/deportes", kind: "En vivo y resúmenes", note: "Emisora pública RTVC; coberturas especiales y resúmenes." },
@@ -183,7 +181,6 @@ const TV_SOURCES = [
   { country: "India", name: "Indian Super League", url: "https://www.youtube.com/@IndianSuperLeague", kind: "En vivo y resúmenes", note: "Todos los partidos 2026-27 gratis en YouTube desde India; puede haber geobloqueo." },
   { country: "Australia", name: "Football Australia (YouTube)", url: "https://www.youtube.com/channel/UC5qRwzD58S_sTEoLpl6AzTQ", kind: "En vivo y resúmenes", note: "Australia Cup y resúmenes oficiales de la federación." },
   { country: "Nueva Zelanda", name: "NZ Football TV", url: "https://www.youtube.com/user/NZFTV/videos", kind: "Solo resúmenes", note: "Canal oficial de New Zealand Football." },
-  { country: "Nueva Zelanda", name: "TVNZ · Football", url: "https://www.tvnz.co.nz/sport/football", kind: "En vivo y resúmenes", note: "Emisora pública neozelandesa; fútbol seleccionado." },
   { country: "Nueva Zelanda", name: "TVNZ Sport (YouTube)", url: "https://www.youtube.com/@TVNZSport", kind: "En vivo y resúmenes", note: "Resúmenes y directos selectos de fútbol." },
   { country: "Sudáfrica", name: "SABC Sport Digital", url: "https://www.youtube.com/@SABCSportDigital", kind: "En vivo y resúmenes", note: "División deportiva oficial de SABC." },
   { country: "Sudáfrica", name: "SABC+", url: "https://sabc-plus.com/", kind: "En vivo y resúmenes", note: "Plataforma oficial de SABC; registro gratuito." },

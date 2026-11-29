@@ -3,7 +3,7 @@
   "appName": "Nexus",
   "webDir": "../app/dist",
   "server": {
-    "url": "https://nexus-api-cdxi.onrender.com/?v=32",
+    "url": "https://nexus-api-cdxi.onrender.com/?v=33",
     "androidScheme": "https"
   },
   "android": {

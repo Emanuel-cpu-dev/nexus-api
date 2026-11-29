@@ -1,7 +1,7 @@
 {
-  "versionCode": 32,
-  "versionName": "1.36",
+  "versionCode": 33,
+  "versionName": "1.37",
   "force": true,
-  "notes": "Versión 1.36: el número de mensajes, avisos y solicitudes aparece sobre el ícono aunque la app esté minimizada, como WhatsApp o LinkedIn. Login con usuario y contraseña; llamadas y chat siguen igual.",
+  "notes": "Versión 1.37: fútbol con fuentes oficiales gratis por país y radios de todo el mundo con elección de país. Sin enlaces piratas ni fuentes que no funcionaban. Login, llamadas y chat siguen igual.",
   "apkUrl": "/Nexus.apk"
 }
