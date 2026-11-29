@@ -151,54 +151,6 @@ export default function Auth({ onAuthenticated }) {
           <div className="landing-card"><span>🔮</span><b>Horóscopo</b><p>Tu signo, tu lectura diaria y la carta del día, al lado de tus chats.</p></div>
         </div>
 
-        <h2 className="landing-h2">Así se ve Heph</h2>
-        <p className="landing-sub">Vistas previas ilustrativas de las pantallas principales.</p>
-        <div className="mock-grid">
-          <div className="mock-card">
-            <b>Chat e historias</b>
-            <div className="mock-screen mock-chat">
-              <div className="mock-stories"><i /><i /><i /><i /><i /></div>
-              <div className="mock-bubble other">Hola, ¿vemos la peli?</div>
-              <div className="mock-bubble me">¡Dale! A las 21</div>
-              <div className="mock-bubble other">Nos vemos en Cine · general</div>
-              <div className="mock-input" />
-            </div>
-            <p>Mensajes, reacciones y el canal de cine en la misma conversación.</p>
-          </div>
-          <div className="mock-card">
-            <b>Videollamadas</b>
-            <div className="mock-screen mock-video">
-              <div className="mock-video-grid"><i /><i /><i /><i /><i /><i /></div>
-              <div className="mock-controls"><i /> <i /> <i /></div>
-            </div>
-            <p>Llamadas de audio y video con varias personas y pantalla compartida.</p>
-          </div>
-          <div className="mock-card">
-            <b>Comunidades</b>
-            <div className="mock-screen mock-community">
-              <div className="mock-side"><i /><i /><i /><i /></div>
-              <div className="mock-posts"><i /><i /><i /></div>
-            </div>
-            <p>Grupos, publicaciones y canales por tema o por institución.</p>
-          </div>
-          <div className="mock-card">
-            <b>Noticias</b>
-            <div className="mock-screen mock-news">
-              <div className="mock-news-hero" />
-              <div className="mock-news-row"><i /><i /><i /></div>
-            </div>
-            <p>La actualidad del día, resumida y a mano en la app.</p>
-          </div>
-          <div className="mock-card">
-            <b>Horóscopo</b>
-            <div className="mock-screen mock-horoscope">
-              <div className="mock-zodiac">♈ ♉ ♊ ♋ ♌ ♍ ♎ ♏ ♐ ♑ ♒ ♓</div>
-              <div className="mock-horo-card" />
-            </div>
-            <p>Lectura diaria, signo y carta, sin abrir otra app.</p>
-          </div>
-        </div>
-
         <h2 className="landing-h2">Para quién</h2>
         <div className="landing-grid">
           <div className="landing-card"><span>👤</span><b>Personas</b><p>Chateá, llamá, compartí historias y mirá noticias y horóscopo con amigos y familia.</p></div>
