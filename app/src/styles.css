@@ -1509,6 +1509,24 @@ p { margin: 6px 0 12px; }
 .media-card-body .link-button { align-self: flex-start; margin-top: 2px; }
 .media-note { padding: 14px; color: var(--muted); font-size: 12px; line-height: 1.5; }
 .media-note strong { color: var(--text); }
+.media-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+.media-tabs button {
+  display: inline-flex; align-items: center; gap: 6px;
+  border: 1px solid var(--line); background: var(--card); color: var(--muted);
+  border-radius: 999px; padding: 7px 13px; font-size: 12px; font-weight: 600; cursor: pointer;
+}
+.media-tabs button:hover { color: var(--text); border-color: #7b84ff; }
+.media-tabs button.active {
+  background: rgba(88, 101, 242, .2); border-color: var(--accent); color: #fff;
+}
+.media-card.paid .media-card-icon { background: rgba(240, 178, 72, .16); color: #f4c987; }
+.media-card-body .media-cats { display: flex; gap: 5px; flex-wrap: wrap; }
+.media-cat {
+  font-size: 10px; line-height: 1; padding: 3px 6px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--card-2); color: var(--muted);
+}
+.media-card-body .media-tag.paid { color: #f4c987; border-color: rgba(240, 178, 72, .5); }
+.media-card-body .media-tag.free { color: #8fe0b8; border-color: rgba(80, 200, 140, .45); }
 
 @media (max-width: 640px) {
   .media-hero { align-items: flex-start; }

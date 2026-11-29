@@ -1,6 +1,6 @@
 # Cómo subir Heph a Google Play Store
 
-Estado: 28/11/2026. Versión actual vigente: **1.37 (APK v33)**.
+Estado: 29/11/2026. Versión actual vigente: **1.38 (APK v34)**.
 La app ya funciona con el backend fijo `https://nexus-api-cdxi.onrender.com`.
 
 ---

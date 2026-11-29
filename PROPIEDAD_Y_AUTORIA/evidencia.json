@@ -1,5 +1,5 @@
 {
-  "generado": "28/11/2026 23:45:31",
+  "generado": "29/11/2026 00:22:28",
   "inicio_declarado": "26/11/2026 18:02 (hora local)",
   "inicio_sistema": "26/11/2026 18:02:04",
   "titular": {
@@ -17,21 +17,21 @@
     "stack": "Electron + React/Vite | Node + Express + Socket.IO + node:sqlite | Capacitor/Android"
   },
   "version_ui": {
-    "code": 38,
-    "name": "1.37",
+    "code": 39,
+    "name": "1.38",
     "render": {
-      "uiCode": 37,
-      "uiVersion": "1.36",
-      "notes": "Versión 1.36: el número de avisos aparece también en el ícono, incluso con la app minimizada. En PC se suma el número al título de la ventana. Todo lo demás sigue igual."
+      "uiCode": 38,
+      "uiVersion": "1.37",
+      "notes": "Versión 1.37: fútbol con 124 fuentes oficiales gratis filtrables por país y radios de 224 países con elección de país. Se sacaron los enlaces que no funcionaban; no hay streams piratas."
     }
   },
   "version_apk": {
-    "code": 33,
-    "name": "1.37",
+    "code": 34,
+    "name": "1.38",
     "render": {
-      "versionCode": 32,
-      "versionName": "1.36",
-      "notes": "Versión 1.36: el número de mensajes, avisos y solicitudes aparece sobre el ícono aunque la app esté minimizada, como WhatsApp o LinkedIn. Login con usuario y contraseña; llamadas y chat siguen igual.",
+      "versionCode": 33,
+      "versionName": "1.37",
+      "notes": "Versión 1.37: fútbol con fuentes oficiales gratis por país y radios de todo el mundo con elección de país. Sin enlaces piratas ni fuentes que no funcionaban. Login, llamadas y chat siguen igual.",
       "force": true,
       "apkUrl": "/Nexus.apk"
     }
@@ -43,15 +43,20 @@
       "Nexus: backend REST+Socket.IO+SQLite, cliente Electron/React y Blueprint de Render"
     ],
     "commit_actual": [
-      "28/11/2026 23:30",
-      "06a5a10",
-      "Completar directorio mundial de futbol oficial gratis y radios por pais"
+      "28/11/2026 23:45",
+      "8596612",
+      "Publicar version 1.37: futbol oficial y radios en PC y APK 33"
     ],
-    "total_commits": 79,
-    "apk_sha256": "9367EEA3E873713AB366AB51217EBDF4851F5ECECE4DDBD0FD69CFD7B79CAC8B",
+    "total_commits": 80,
+    "apk_sha256": "454E0E46EEFC6BDFC9F74E7EE58095772002758FF4936B4B0E5DE0647F81F2C7",
     "certificado_firma_sha256": "af72fbcb79dededb3e948ddd2d3d64b2a2daa45458ad63b1ddb0c14943162824"
   },
   "commits": [
+    [
+      "28/11/2026 23:45",
+      "8596612",
+      "Publicar version 1.37: futbol oficial y radios en PC y APK 33"
+    ],
     [
       "28/11/2026 23:30",
       "06a5a10",

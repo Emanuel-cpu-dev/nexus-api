@@ -1,7 +1,7 @@
 {
-  "versionCode": 33,
-  "versionName": "1.37",
+  "versionCode": 34,
+  "versionName": "1.38",
   "force": true,
-  "notes": "Versión 1.37: fútbol con fuentes oficiales gratis por país y radios de todo el mundo con elección de país. Sin enlaces piratas ni fuentes que no funcionaban. Login, llamadas y chat siguen igual.",
+  "notes": "Versión 1.38: TV y fútbol con fuentes oficiales gratis y de pago de todo el mundo, más canales gratis legales con series, películas, noticias y deportes. Sin streams piratas. Login, llamadas y chat siguen igual.",
   "apkUrl": "/Nexus.apk"
 }

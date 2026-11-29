@@ -15,7 +15,7 @@ const NAV = [
   { id: 'notifications', icon: Bell, label: 'Avisos', short: 'Avisos' },
   { id: 'newsArgentina', icon: Newspaper, label: 'Noticias de Argentina', short: 'Arg.' },
   { id: 'newsWorld', icon: Globe2, label: 'NOTICIAS MUNDIALES', short: 'Mundo' },
-  { id: 'futbol', icon: Trophy, label: 'Fútbol', short: 'Fútbol' },
+  { id: 'futbol', icon: Trophy, label: 'TV y Fútbol', short: 'TV/Fútbol' },
   { id: 'radio', icon: RadioIcon, label: 'Radio', short: 'Radio' },
   { id: 'communities', icon: MessagesSquare, label: 'Comunidades', short: 'Grupos' },
   { id: 'location', icon: MapPin, label: 'Ubicación', short: 'Ubicación' },

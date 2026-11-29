@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { ExternalLink, Play, Trophy } from 'lucide-react';
+import { CreditCard, ExternalLink, Globe2, Play, Search, Trophy, Tv2 } from 'lucide-react';
+import CATALOG from '../mediaCatalog.js';
 import { openExternal, youtubeIdFromUrl } from '../utils.js';
 
 const CONTACT_URL = 'https://wa.me/5493516990418';
@@ -191,19 +192,125 @@ const TV_SOURCES = [
   { country: "Marruecos", name: "FRMF", url: "https://www.youtube.com/channel/UCbQlejA3nCVMq-9qw-oZEtQ", kind: "Solo resúmenes", note: "Canal oficial de la Fédération Royale Marocaine de Football." }
 ];
 
-const TV_COUNTRIES = [...new Set(TV_SOURCES.map((item) => item.country))]
+const normalize = (item, fallbackCountry = 'Global') => ({
+  country: item.country || fallbackCountry,
+  name: item.name,
+  url: item.url,
+  kind: item.kind || item.detail || 'En vivo y resúmenes',
+  note: item.note || item.detail || '',
+  categories: item.categories || ['Fútbol'],
+  paid: Boolean(item.paid)
+});
+
+const dedupe = (items) => {
+  const seen = new Set();
+  return items.filter((item) => {
+    if (!item?.name || !item?.url) return false;
+    const key = item.url.replace(/\/+$/, '').toLowerCase();
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+};
+
+const FUTBOL_GRATIS = dedupe([
+  ...SOURCES.map((item) => normalize(item)),
+  ...TV_SOURCES.map((item) => normalize(item)),
+  ...(CATALOG.futbolGratis || []).map((item) => normalize(item))
+]);
+
+const FUTBOL_PAGO = dedupe(
+  (CATALOG.futbolPago || []).map((item) => normalize({ ...item, paid: true }))
+);
+
+const CANALES_MUNDO = dedupe(
+  (CATALOG.gratisMundo || []).map((item) => normalize(item))
+);
+
+const countriesOf = (data) =>
+  [...new Set(data.map((item) => item.country))].sort((a, b) => a.localeCompare(b, 'es'));
+
+const FUTBOL_COUNTRIES = countriesOf(FUTBOL_GRATIS);
+const PAGO_COUNTRIES = countriesOf(FUTBOL_PAGO);
+const MUNDO_COUNTRIES = countriesOf(CANALES_MUNDO);
+const MUNDO_CATEGORIES = [...new Set(CANALES_MUNDO.flatMap((item) => item.categories || []))]
   .sort((a, b) => a.localeCompare(b, 'es'));
 
+const TABS = [
+  { id: 'gratis', label: 'Fútbol gratis', icon: Trophy, data: FUTBOL_GRATIS },
+  { id: 'pago', label: 'Fútbol de pago', icon: CreditCard, data: FUTBOL_PAGO },
+  { id: 'mundo', label: 'Canales gratis del mundo', icon: Tv2, data: CANALES_MUNDO },
+  { id: 'video', label: 'Ver un video público', icon: Play, data: [] }
+];
+
+const HERO_COPY = {
+  gratis: {
+    eyebrow: 'FÚTBOL OFICIAL GRATIS · TODO EL MUNDO',
+    title: 'Fútbol gratis, sin páginas piratas.',
+    text: 'Emisoras públicas, federaciones y plataformas oficiales que publican partidos, resúmenes y directos sin costo. Se abren en tu navegador; Heph no redistribuye señales.'
+  },
+  pago: {
+    eyebrow: 'FÚTBOL OFICIAL DE PAGO · TODO EL MUNDO',
+    title: 'Dónde ver cada liga, con licencia.',
+    text: 'Servicios y emisoras oficiales de pago. Heph solo te lleva al sitio con derechos; no incluye formas de evadir el pago.'
+  },
+  mundo: {
+    eyebrow: 'CANALES LEGALES GRATIS · SERIES, PELÍCULAS Y MÁS',
+    title: 'Todo el entretenimiento gratis y legal.',
+    text: 'Plataformas y canales públicos gratuitos de todo el mundo: series, películas, noticias, documentales, infantiles y deportes. Pueden pedir registro gratuito y tener límites por país.'
+  },
+  video: {
+    eyebrow: 'VIDEOS PÚBLICOS · OPCIONAL',
+    title: 'Pegá un video y miralo acá.',
+    text: 'Podés reproducir videos públicos de YouTube que permitan incrustación. No hace falta para ver el fútbol o los canales: es una herramienta extra.'
+  }
+};
+
+const PAGE_SIZE = 30;
+
 export default function Futbol() {
+  const [tab, setTab] = useState('gratis');
+  const [country, setCountry] = useState('Todos');
+  const [category, setCategory] = useState('Todas');
+  const [query, setQuery] = useState('');
+  const [limit, setLimit] = useState(PAGE_SIZE);
   const [link, setLink] = useState('');
   const [videoId, setVideoId] = useState('');
   const [error, setError] = useState('');
-  const [tvCountry, setTvCountry] = useState('Todos');
 
-  const visibleTv = useMemo(
-    () => (tvCountry === 'Todos' ? TV_SOURCES : TV_SOURCES.filter((item) => item.country === tvCountry)),
-    [tvCountry]
-  );
+  const active = TABS.find((item) => item.id === tab) || TABS[0];
+  const hero = HERO_COPY[tab] || HERO_COPY.gratis;
+  const HeroIcon = tab === 'mundo' ? Globe2 : active.icon;
+
+  const countries =
+    tab === 'gratis' ? FUTBOL_COUNTRIES : tab === 'pago' ? PAGO_COUNTRIES : MUNDO_COUNTRIES;
+
+  const filtered = useMemo(() => {
+    if (tab === 'video') return [];
+    const q = query.trim().toLocaleLowerCase('es');
+    return active.data.filter((item) => {
+      if (country !== 'Todos' && item.country !== country) return false;
+      if (tab === 'mundo' && category !== 'Todas' && !(item.categories || []).includes(category)) {
+        return false;
+      }
+      if (!q) return true;
+      return [item.name, item.country, item.kind, item.note, ...(item.categories || [])]
+        .join(' ')
+        .toLocaleLowerCase('es')
+        .includes(q);
+    });
+  }, [tab, active, country, category, query]);
+
+  const visible = filtered.slice(0, limit);
+
+  const selectTab = (id) => {
+    setTab(id);
+    setCountry('Todos');
+    setCategory('Todas');
+    setQuery('');
+    setLimit(PAGE_SIZE);
+    setError('');
+  };
 
   const submit = (event) => {
     event.preventDefault();
@@ -221,109 +328,168 @@ export default function Futbol() {
     <div className="page media-page">
       <div className="card news-hero media-hero">
         <div>
-          <div className="news-eyebrow">FÚTBOL · FUENTES OFICIALES GRATUITAS</div>
-          <h1 className="news-title-big">El fútbol, sin pagar de más.</h1>
-          <p className="muted">
-            Heph no transmite partidos ni incluye páginas piratas. Acá están las fuentes oficiales que
-            publican fútbol gratis, y podés reproducir sus videos dentro de la app.
-          </p>
+          <div className="news-eyebrow">{hero.eyebrow}</div>
+          <h1 className="news-title-big">{hero.title}</h1>
+          <p className="muted">{hero.text}</p>
         </div>
-        <Trophy size={26} strokeWidth={1.6} aria-hidden="true" />
+        <HeroIcon size={26} strokeWidth={1.6} aria-hidden="true" />
       </div>
 
-      <div className="card media-player">
-        <form className="media-link-form" onSubmit={submit}>
-          <label className="media-field media-grow">
-            <span>Pegá un video o transmisión pública de YouTube</span>
-            <input
-              type="url"
-              value={link}
-              onChange={(event) => setLink(event.target.value)}
-              placeholder="https://www.youtube.com/watch?v=…"
-              inputMode="url"
-            />
-          </label>
-          <button type="submit" className="primary">
-            <Play size={15} fill="currentColor" /> Reproducir
-          </button>
-        </form>
-        {error && <div className="error-box">{error}</div>}
-        {videoId && (
-          <div className="media-frame-wrap">
-            <iframe
-              key={videoId}
-              title="Fútbol en YouTube"
-              src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}?rel=0&playsinline=1`}
-              allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture"
-              allowFullScreen
-              referrerPolicy="strict-origin-when-cross-origin"
-            />
+      <div className="media-tabs" role="tablist" aria-label="Catálogo de TV y fútbol">
+        {TABS.map((item) => {
+          const Icon = item.icon;
+          const count = item.data.length;
+          return (
+            <button
+              type="button"
+              key={item.id}
+              role="tab"
+              aria-selected={tab === item.id}
+              className={tab === item.id ? 'active' : ''}
+              onClick={() => selectTab(item.id)}
+            >
+              <Icon size={14} strokeWidth={1.8} aria-hidden="true" /> {item.label}
+              {count ? ` · ${count}` : ''}
+            </button>
+          );
+        })}
+      </div>
+
+      {tab === 'video' ? (
+        <div className="card media-player">
+          <form className="media-link-form" onSubmit={submit}>
+            <label className="media-field media-grow">
+              <span>Pegá un video público de YouTube</span>
+              <input
+                type="url"
+                value={link}
+                onChange={(event) => setLink(event.target.value)}
+                placeholder="https://www.youtube.com/watch?v=…"
+                inputMode="url"
+              />
+            </label>
+            <button type="submit" className="primary">
+              <Play size={15} fill="currentColor" /> Reproducir
+            </button>
+          </form>
+          {error && <div className="error-box">{error}</div>}
+          {videoId && (
+            <div className="media-frame-wrap">
+              <iframe
+                key={videoId}
+                title="Video público"
+                src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}?rel=0&playsinline=1`}
+                allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+                referrerPolicy="strict-origin-when-cross-origin"
+              />
+            </div>
+          )}
+          {!videoId && (
+            <p className="muted media-player-hint">
+              Si el video es privado o su dueño no permite embeberlo, YouTube lo avisará acá mismo.
+            </p>
+          )}
+        </div>
+      ) : (
+        <>
+          <div className="media-toolbar media-tv-toolbar">
+            <label className="media-field media-search">
+              <span>Buscar</span>
+              <div className="media-search-input">
+                <Search size={15} aria-hidden="true" />
+                <input
+                  type="search"
+                  value={query}
+                  onChange={(event) => {
+                    setQuery(event.target.value);
+                    setLimit(PAGE_SIZE);
+                  }}
+                  placeholder="Nombre, país, competencia…"
+                />
+              </div>
+            </label>
+            <label className="media-field">
+              <span>País</span>
+              <select
+                value={country}
+                onChange={(event) => {
+                  setCountry(event.target.value);
+                  setLimit(PAGE_SIZE);
+                }}
+              >
+                <option value="Todos">Todos los países</option>
+                {countries.map((name) => <option key={name} value={name}>{name}</option>)}
+              </select>
+            </label>
+            {tab === 'mundo' && (
+              <label className="media-field">
+                <span>Categoría</span>
+                <select
+                  value={category}
+                  onChange={(event) => {
+                    setCategory(event.target.value);
+                    setLimit(PAGE_SIZE);
+                  }}
+                >
+                  <option value="Todas">Todas</option>
+                  {MUNDO_CATEGORIES.map((name) => <option key={name} value={name}>{name}</option>)}
+                </select>
+              </label>
+            )}
+            <span className="tiny muted">
+              {filtered.length} fuente{filtered.length === 1 ? '' : 's'} oficial{filtered.length === 1 ? '' : 'es'}
+            </span>
           </div>
-        )}
-        {!videoId && (
-          <p className="muted media-player-hint">
-            Si el video es privado o su dueño no permite embeberlo, YouTube lo avisará acá mismo.
-          </p>
-        )}
-      </div>
 
-      <div className="media-section-title">
-        <h2>Dónde ver en vivo gratis</h2>
-        <span className="tiny muted">Enlaces oficiales · se abren en tu navegador</span>
-      </div>
-
-      <div className="media-grid">
-        {SOURCES.map((source) => (
-          <article className="card media-card" key={source.name}>
-            <div className="media-card-icon" aria-hidden="true"><Trophy size={18} strokeWidth={1.7} /></div>
-            <div className="media-card-body">
-              <strong>{source.name}</strong>
-              <p>{source.detail}</p>
-              <button type="button" className="link-button" onClick={() => openExternal(source.url)}>
-                Abrir fuente <ExternalLink size={14} />
-              </button>
+          {filtered.length === 0 ? (
+            <div className="card media-empty">No hay fuentes con esos filtros. Probá otro país o búsqueda.</div>
+          ) : (
+            <div className="media-grid">
+              {visible.map((source) => {
+                const ItemIcon = source.paid ? CreditCard : tab === 'mundo' ? Tv2 : Trophy;
+                return (
+                  <article
+                    className={`card media-card${source.paid ? ' paid' : ''}`}
+                    key={`${source.country}-${source.name}-${source.url}`}
+                  >
+                    <div className="media-card-icon" aria-hidden="true"><ItemIcon size={18} strokeWidth={1.7} /></div>
+                    <div className="media-card-body">
+                      <strong>{source.name}</strong>
+                      <span className={`media-tag ${source.paid ? 'paid' : 'free'}`}>
+                        {source.country}{source.paid ? ' · de pago' : ' · gratis'}
+                      </span>
+                      {tab === 'mundo' && (source.categories || []).length > 0 && (
+                        <div className="media-cats">
+                          {source.categories.map((cat) => <span className="media-cat" key={cat}>{cat}</span>)}
+                        </div>
+                      )}
+                      <p>{source.kind} · {source.note}</p>
+                      <button type="button" className="link-button" onClick={() => openExternal(source.url)}>
+                        Abrir fuente <ExternalLink size={14} />
+                      </button>
+                    </div>
+                  </article>
+                );
+              })}
             </div>
-          </article>
-        ))}
-      </div>
+          )}
 
-      <div className="media-section-title">
-        <h2>TV pública por país</h2>
-        <span className="tiny muted">Emisoras oficiales en abierto · se abren en tu navegador</span>
-      </div>
-
-      <div className="media-toolbar media-tv-toolbar">
-        <label className="media-field media-grow">
-          <span>País</span>
-          <select value={tvCountry} onChange={(event) => setTvCountry(event.target.value)}>
-            <option value="Todos">Todos los países</option>
-            {TV_COUNTRIES.map((name) => <option key={name} value={name}>{name}</option>)}
-          </select>
-        </label>
-        <span className="tiny muted">
-          {visibleTv.length} fuente{visibleTv.length === 1 ? '' : 's'} oficial{visibleTv.length === 1 ? '' : 'es'}
-        </span>
-      </div>
-
-      <div className="media-grid">
-        {visibleTv.map((source) => (
-          <article className="card media-card" key={`${source.country}-${source.name}`}>
-            <div className="media-card-icon" aria-hidden="true"><Trophy size={18} strokeWidth={1.7} /></div>
-            <div className="media-card-body">
-              <strong>{source.name}</strong>
-              <span className="media-tag">{source.country}</span>
-              <p>{source.kind} · {source.note}</p>
-              <button type="button" className="link-button" onClick={() => openExternal(source.url)}>
-                Abrir fuente <ExternalLink size={14} />
-              </button>
-            </div>
-          </article>
-        ))}
-      </div>
+          {filtered.length > visible.length && (
+            <button
+              type="button"
+              className="primary media-more"
+              onClick={() => setLimit((value) => value + PAGE_SIZE)}
+            >
+              Ver más ({filtered.length - visible.length} restantes)
+            </button>
+          )}
+        </>
+      )}
 
       <div className="card media-note">
-        <strong>Importante:</strong> la disponibilidad depende del país y de cada competencia. Las ligas con
-        derechos pagos no aparecen acá.{' '}
+        <strong>Importante:</strong> la disponibilidad depende del país, la competencia y cada plataforma.
+        Heph no incluye streams piratas ni formas de evadir el pago.{' '}
         <button type="button" className="link-button" onClick={() => openExternal(CONTACT_URL)}>
           Desarrollo, integraciones o consultas por WhatsApp <ExternalLink size={14} />
         </button>
