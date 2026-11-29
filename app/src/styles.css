@@ -1476,6 +1476,13 @@ p { margin: 6px 0 12px; }
 .station-play { color: #aab6ff; display: grid; place-items: center; }
 .media-empty { padding: 18px; text-align: center; color: var(--muted); font-size: 13px; }
 .media-more { align-self: center; }
+.media-tv-toolbar { align-items: flex-end; }
+.media-tv-toolbar .media-field { max-width: 320px; }
+.media-tag {
+  align-self: flex-start; padding: 2px 7px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--card-2);
+  color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .04em;
+}
 .media-link-form { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
 .media-grow { flex: 1 1 320px; }
 .media-link-form .primary {

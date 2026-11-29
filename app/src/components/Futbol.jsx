@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ExternalLink, Play, Trophy } from 'lucide-react';
 import { openExternal, youtubeIdFromUrl } from '../utils.js';
 
@@ -67,10 +67,146 @@ const SOURCES = [
   }
 ];
 
+const TV_SOURCES = [
+  { country: 'Argentina', name: 'DEPORTV', url: 'https://deportv.gob.ar/', kind: 'En vivo y bajo demanda', note: 'Canal público de deportes de Argentina.' },
+  { country: 'Argentina', name: 'AFA en YouTube', url: 'https://www.youtube.com/@AFA', kind: 'Contenido oficial', note: 'Canal oficial de la Asociación del Fútbol Argentino.' },
+  { country: 'Chile', name: 'TVN', url: 'https://www.tvn.cl/', kind: 'Transmisiones y resúmenes', note: 'Televisión Nacional de Chile.' },
+  { country: 'Uruguay', name: 'Canal 5 Uruguay', url: 'https://www.youtube.com/@Canal5UY', kind: 'En vivo y deportes', note: 'Canal oficial de la televisión pública uruguaya.' },
+  { country: 'Perú', name: 'TV Perú', url: 'https://www.tvperu.gob.pe/', kind: 'Transmisiones y resúmenes', note: 'Canal estatal peruano.' },
+  { country: 'Brasil', name: 'TV Brasil', url: 'https://tvbrasil.ebc.com.br/', kind: 'Deportes y fútbol', note: 'Canal público federal brasileño.' },
+  { country: 'México', name: 'Canal 22', url: 'https://www.canal22.org.mx/', kind: 'Deportes y resúmenes', note: 'Canal público mexicano.' },
+  { country: 'España', name: 'RTVE Play', url: 'https://www.rtve.es/play/', kind: 'En abierto y resúmenes', note: 'Servicio público de radio y televisión español.' },
+  { country: 'Portugal', name: 'RTP Play', url: 'https://www.rtp.pt/play/', kind: 'En abierto y resúmenes', note: 'Servicio público portugués.' },
+  { country: 'Francia', name: 'France.tv Sport', url: 'https://www.france.tv/sport/', kind: 'En vivo y resúmenes', note: 'Servicio público francés.' },
+  { country: 'Alemania', name: 'ARD Sportschau', url: 'https://www.ardmediathek.de/sport/', kind: 'En vivo y resúmenes', note: 'Servicio público alemán.' },
+  { country: 'Alemania', name: 'ZDF Sport', url: 'https://www.zdf.de/sport', kind: 'En vivo y resúmenes', note: 'Servicio público alemán.' },
+  { country: 'Reino Unido', name: 'BBC Sport', url: 'https://www.bbc.com/sport/football', kind: 'En vivo parcial y resúmenes', note: 'Servicio público británico.' },
+  { country: 'Reino Unido', name: 'ITV Sport', url: 'https://www.itv.com/sport', kind: 'En vivo parcial y resúmenes', note: 'Televisión abierta británica.' },
+  { country: 'Italia', name: 'Rai Play', url: 'https://www.raiplay.it/', kind: 'En abierto y resúmenes', note: 'Servicio público italiano.' },
+  { country: 'Países Bajos', name: 'NOS Sport', url: 'https://www.nos.nl/sport/', kind: 'En vivo y resúmenes', note: 'Servicio público neerlandés.' },
+  { country: 'Suiza', name: 'SRF Sport', url: 'https://www.srf.ch/sport', kind: 'En vivo y resúmenes', note: 'Servicio público suizo.' },
+  { country: 'Austria', name: 'ORF Sport', url: 'https://sport.orf.at/', kind: 'En vivo y resúmenes', note: 'Servicio público austríaco.' },
+  { country: 'Polonia', name: 'TVP Sport', url: 'https://sport.tvp.pl/', kind: 'En vivo y resúmenes', note: 'Servicio público polaco.' },
+  { country: 'Turquía', name: 'TRT Spor', url: 'https://www.trtspor.com.tr/', kind: 'En vivo y resúmenes', note: 'Servicio público turco.' },
+  { country: 'Corea del Sur', name: 'KBS Sports', url: 'https://sports.kbs.co.kr/', kind: 'En vivo y resúmenes', note: 'Servicio público coreano.' },
+  { country: 'Australia', name: 'ABC Sport', url: 'https://www.abc.net.au/sport/', kind: 'En vivo y resúmenes', note: 'Servicio público australiano.' },
+  { country: 'Nueva Zelanda', name: 'TVNZ Sport', url: 'https://www.tvnz.co.nz/sport', kind: 'En vivo y resúmenes', note: 'Servicio público neozelandés.' },
+  { country: 'Sudáfrica', name: 'SABC Sport', url: 'https://www.sabcsport.com/', kind: 'En vivo y resúmenes', note: 'Servicio público sudafricano.' },
+  { country: 'Canadá', name: 'CBC Sports', url: 'https://www.cbc.ca/sports', kind: 'En vivo y resúmenes', note: 'Servicio público canadiense.' },
+  { country: 'Estados Unidos', name: 'CBS Sports', url: 'https://www.cbssports.com/', kind: 'En vivo parcial y resúmenes', note: 'Televisión abierta estadounidense.' },
+  { country: "Global", name: "FIFA+ en DAZN", url: "https://www.dazn.com/fifaplus", kind: "En vivo y resúmenes", note: "Servicio oficial de FIFA migrado a DAZN; gratis con registro. Puede tener exclusiones geográficas." },
+  { country: "Global", name: "CONMEBOL", url: "https://www.conmebol.com/", kind: "En vivo y resúmenes", note: "Portal oficial de la Confederación Sudamericana;noticias, resultados y contenidos de sus torneos." },
+  { country: "Global", name: "Libertadores · GOL español", url: "https://gol.conmebol.com/libertadores/es", kind: "En vivo y resúmenes", note: "Portal oficial de CONMEBOL; partidos en vivo según disponibilidad y resúmenes en español." },
+  { country: "Global", name: "Libertadores · GOL inglés", url: "https://gol.conmebol.com/libertadores/en", kind: "En vivo y resúmenes", note: "Directos selectos y resúmenes de Libertadores con señal en inglés." },
+  { country: "Global", name: "Libertadores · GOL portugués", url: "https://gol.conmebol.com/libertadores/pt-br", kind: "En vivo y resúmenes", note: "Directos selectos y resúmenes de Libertadores con señal en portugués." },
+  { country: "Global", name: "Sudamericana · GOL español", url: "https://gol.conmebol.com/sudamericana/es", kind: "En vivo y resúmenes", note: "Portal oficial de CONMEBOL; partidos en vivo según disponibilidad y resúmenes en español." },
+  { country: "Global", name: "Sudamericana · GOL inglés", url: "https://gol.conmebol.com/sudamericana/en", kind: "En vivo y resúmenes", note: "Directos selectos y resúmenes de Sudamericana con señal en inglés." },
+  { country: "Global", name: "UEFA.tv", url: "https://www.uefa.tv/", kind: "En vivo y resúmenes", note: "Plataforma oficial UEFA con registro gratuito; directos de fútbol juvenil, femenino y futsal. La Champions no se emite en vivo acá." },
+  { country: "Global", name: "CAF", url: "https://www.cafonline.com/", kind: "En vivo y resúmenes", note: "Sitio oficial de la Confederación Africana; enlaces de transmisión, resultados y vídeos oficiales." },
+  { country: "Global", name: "AFC", url: "https://www.the-afc.com/", kind: "En vivo y resúmenes", note: "Sitio oficial de la Confederación Asiática; directos y vídeos según competición." },
+  { country: "Global", name: "AFC Champions League · Vídeos", url: "https://www.the-afc.com/en/club/afc_champions_league/videos.html", kind: "Solo resúmenes", note: "Sección oficial de vídeos: resúmenes, clips y contenidos destacados gratuitos." },
+  { country: "Global", name: "Concacaf", url: "https://www.concacaf.com/", kind: "En vivo y resúmenes", note: "Portal oficial de Norteamérica, Centroamérica y el Caribe; directos y resúmenes según competición." },
+  { country: "Global", name: "Concacaf YouTube", url: "https://www.youtube.com/concacaf", kind: "En vivo y resúmenes", note: "Canal oficial de Concacaf; transmisiones en vivo y resúmenes gratuitos." },
+  { country: "Global", name: "Olympic Channel", url: "https://www.olympics.com/en/olympic-channel", kind: "En vivo y resúmenes", note: "Canal oficial del COI; fútbol en resúmenes, reposiciones y algunos directos. Puede pedir registro gratuito." },
+  { country: "Global", name: "Olympics · Football", url: "https://www.olympics.com/en/sports/football", kind: "Solo resúmenes", note: "Sección oficial de fútbol olímpico; resultados, noticias y vídeos." },
+  { country: "Argentina", name: "TV Pública", url: "https://www.tvpublica.com.ar/", kind: "En vivo y resúmenes", note: "Emisora pública estatal; fútbol en vivo y resúmenes según programación." },
+  { country: "Argentina", name: "TV Pública · Liga Profesional", url: "https://www.tvpublica.com.ar/programa/liga-profesional-de-futbol", kind: "En vivo y resúmenes", note: "Programación oficial de TVP para la Liga Profesional." },
+  { country: "Argentina", name: "TV Pública · Fútbol permitido", url: "https://www.tvpublica.com.ar/programa/futbol-permitido", kind: "Solo resúmenes", note: "Programa oficial con resúmenes, análisis y contenido de fútbol." },
+  { country: "Chile", name: "Chilevisión Deportes", url: "https://www.chilevision.cl/deportes", kind: "En vivo y resúmenes", note: "Canal de señal abierta oficial en Chile; fútbol según derechos." },
+  { country: "Chile", name: "MiCHV", url: "https://www.michv.cl/", kind: "En vivo y resúmenes", note: "Plataforma oficial de Chilevisión; streaming gratuito de señal abierta y deportes." },
+  { country: "Chile", name: "TVN Deportes", url: "https://www.tvn.cl/deportes", kind: "En vivo y resúmenes", note: "Emisora pública chilena; fútbol nacional y de selección según programación." },
+  { country: "Uruguay", name: "Canal 5 · Medios Públicos", url: "https://mediospublicos.uy/category/television/canal-5/", kind: "En vivo y resúmenes", note: "Emisora pública estatal uruguaya; fútbol según programación." },
+  { country: "Paraguay", name: "APF", url: "https://www.apf.org.py/", kind: "Solo resúmenes", note: "Sitio oficial de la Asociación Paraguaya de Fútbol." },
+  { country: "Paraguay", name: "APF · Vídeos", url: "https://www.apf.org.py/videos", kind: "Solo resúmenes", note: "Vídeos oficiales de la APF; análisis y resúmenes." },
+  { country: "Paraguay", name: "APF · Copa Paraguay", url: "https://www.apf.org.py/videos-copa-paraguay", kind: "Solo resúmenes", note: "Vídeos oficiales de Copa Paraguay." },
+  { country: "Paraguay", name: "APF TV YouTube", url: "https://www.youtube.com/channel/UCl3ws3H-mW0Ug9cWJEfBn3Q", kind: "Solo resúmenes", note: "Canal oficial APF TV; contenido federativo y resúmenes." },
+  { country: "Paraguay", name: "Selección Paraguaya YouTube", url: "https://www.youtube.com/channel/UCbG-IYEesqzV-vxZILoKY2w", kind: "Solo resúmenes", note: "Canal oficial de la selección paraguaya." },
+  { country: "Bolivia", name: "Bolivia TV", url: "https://www.boliviatv.bo/", kind: "En vivo y resúmenes", note: "Emisora pública estatal boliviana." },
+  { country: "Bolivia", name: "Bolivia TV · Deportes", url: "https://www.boliviatv.bo/principal/deportivo.php", kind: "En vivo y resúmenes", note: "Sección deportiva oficial de Bolivia TV." },
+  { country: "Bolivia", name: "Bolivia TV · En vivo 1", url: "https://www.boliviatv.bo/vivo71.php", kind: "En vivo", note: "Señal en vivo oficial; incluye fútbol cuando está en programación." },
+  { country: "Bolivia", name: "Bolivia TV · En vivo 2", url: "https://www.boliviatv.bo/vivo72.php", kind: "En vivo", note: "Señal en vivo oficial; incluye fútbol cuando está en programación." },
+  { country: "Perú", name: "TV Perú · Todo Fútbol", url: "https://www.tvperu.gob.pe/programas/todo-futbol", kind: "Solo resúmenes", note: "Programa oficial de TV Perú; Liga 1 en vivo va por su plataforma de pago." },
+  { country: "Perú", name: "TV Perú Deportes", url: "https://www.tvperu.gob.pe/programas/tvperu-deportes", kind: "Solo resúmenes", note: "Noticias y resúmenes de fútbol de la emisora pública peruana." },
+  { country: "Colombia", name: "Señal Colombia · Deportes", url: "https://www.senalcolombia.tv/deportes", kind: "En vivo y resúmenes", note: "Emisora pública RTVC; coberturas especiales y resúmenes." },
+  { country: "Colombia", name: "Señal Colombia · ABC del Fútbol", url: "https://www.senalcolombia.tv/deportes/abc/futbol", kind: "Solo resúmenes", note: "Programa oficial de RTVC; resúmenes y análisis." },
+  { country: "Colombia", name: "Señal Colombia · En vivo", url: "https://www.senalcolombia.tv/senal-en-vivo", kind: "En vivo", note: "Señal pública oficial en directo; incluye fútbol según programación." },
+  { country: "Brasil", name: "TV Brasil · Série D", url: "https://tvbrasil.ebc.com.br/brasileiraoseried", kind: "En vivo y resúmenes", note: "Sección oficial de TV Brasil para la Série D." },
+  { country: "Brasil", name: "TV Brasil · Femenino", url: "https://tvbrasil.ebc.com.br/brasileirao-feminino", kind: "En vivo y resúmenes", note: "Sección oficial de fútbol femenino brasileño." },
+  { country: "Brasil", name: "EBC Play", url: "https://play.ebc.com.br/", kind: "En vivo y resúmenes", note: "Plataforma oficial gratuita de EBC; streaming de TV Brasil y deportes." },
+  { country: "Brasil", name: "CBF YouTube", url: "https://www.youtube.com/channel/UCdQuDaRww5NkKpQQ1BJBWww", kind: "Solo resúmenes", note: "Canal oficial de la Confederação Brasileira de Futebol." },
+  { country: "México", name: "Canal Once · Mundialista", url: "https://canalonce.mx/programas/el-once-inicial-mundialista", kind: "Solo resúmenes", note: "Emisora pública mexicana; análisis y contenido histórico." },
+  { country: "México", name: "Canal Once · Leyendas", url: "https://canalonce.mx/programas/leyendas-del-futbol-mexicano", kind: "Solo resúmenes", note: "Historia y resúmenes de fútbol mexicano." },
+  { country: "México", name: "FMF", url: "https://fmf.mx/sobre-la-federacion-mexicana-de-futbol", kind: "Solo resúmenes", note: "Sitio oficial de la Federación Mexicana de Fútbol." },
+  { country: "México", name: "Liga MX TV", url: "https://www.youtube.com/LigaMXTV", kind: "Solo resúmenes", note: "Canal oficial de Liga MX; highlights y clips gratuitos." },
+  { country: "México", name: "Liga MX TV · Resúmenes", url: "https://www.youtube.com/playlist?list=PLKl0099ohpvHJTmvc9tVJz66f9VbtbcDc", kind: "Solo resúmenes", note: "Playlist oficial de resúmenes y momentos destacados." },
+  { country: "México", name: "FMF YouTube", url: "https://www.youtube.com/c/FMFOficial", kind: "Solo resúmenes", note: "Canal oficial de la FMF; resúmenes, historia y selecciones." },
+  { country: "Canadá", name: "Canada Soccer (YouTube)", url: "https://www.youtube.com/channel/UCPwOPM0PbkY0S1V_OqA-xjg", kind: "Solo resúmenes", note: "Canal oficial de Canada Soccer; documentales, clips y contenido federativo." },
+  { country: "Canadá", name: "CBC · CPL en vivo", url: "https://www.cbc.ca/sports/soccer/cpl/streaming-schedule", kind: "En vivo y resúmenes", note: "Calendario oficial de CBC para la Canadian Premier League." },
+  { country: "Estados Unidos", name: "U.S. Soccer (YouTube)", url: "https://www.youtube.com/@ussoccer", kind: "En vivo y resúmenes", note: "Canal oficial de U.S. Soccer; clips y programas en vivo." },
+  { country: "Estados Unidos", name: "MLS · Highlights", url: "https://www.mlssoccer.com/video/topics/match-highlights/", kind: "Solo resúmenes", note: "Sección oficial de MLS con goles y resúmenes gratis." },
+  { country: "España", name: "RTVE Play · Resúmenes LaLiga", url: "https://www.rtve.es/play/videos/resumenes-de-laliga", kind: "Solo resúmenes", note: "Resúmenes oficiales de LaLiga en el servicio público español." },
+  { country: "España", name: "RTVE Play · Deportes", url: "https://www.rtve.es/play/deportes", kind: "En vivo y resúmenes", note: "Liga F y otros eventos en directo según programación." },
+  { country: "España", name: "RFEF (YouTube)", url: "https://www.youtube.com/channel/UCQBxzdEPXjy05MtpfbdtMxQ", kind: "En vivo y resúmenes", note: "Canal oficial de la Real Federación Española; sorteos y finales federativas." },
+  { country: "Portugal", name: "FPF (YouTube)", url: "https://www.youtube.com/@FPF.Oficial", kind: "Solo resúmenes", note: "Canal oficial de la Federação Portuguesa de Futebol." },
+  { country: "Francia", name: "France.tv · Football", url: "https://www.france.tv/sport/football/", kind: "En vivo y resúmenes", note: "Servicio público francés; directos, replays y resúmenes según derechos." },
+  { country: "Francia", name: "FFF (YouTube)", url: "https://www.youtube.com/@fff", kind: "Solo resúmenes", note: "Canal oficial de la Fédération Française de Football." },
+  { country: "Alemania", name: "ARD · Fußball", url: "https://www.ardmediathek.de/sport/fussball", kind: "En vivo y resúmenes", note: "Highlights de Bundesliga y DFB-Pokal, documentales y algunos directos." },
+  { country: "Alemania", name: "DFB (YouTube)", url: "https://www.youtube.com/@DFB", kind: "Solo resúmenes", note: "Canal oficial de la Deutscher Fußball-Bund." },
+  { country: "Reino Unido", name: "England Football (YouTube)", url: "https://www.youtube.com/c/EnglandFootball", kind: "Solo resúmenes", note: "Canal oficial de The Football Association." },
+  { country: "Reino Unido", name: "Sky Sports · Highlights gratis", url: "https://www.skysports.com/football/news/12572660/download-the-sky-sports-app-free-premier-league-and-f1-highlights-live-sport-streams-scores-news-and-personal-video-feed", kind: "Solo resúmenes", note: "Resúmenes gratuitos en la app oficial; los partidos completos son de pago." },
+  { country: "Italia", name: "FIGC (YouTube)", url: "https://www.youtube.com/user/FIGC", kind: "Solo resúmenes", note: "Canal oficial de la Federazione Italiana Giuoco Calcio." },
+  { country: "Países Bajos", name: "NOS · Voetbal", url: "https://www.nos.nl/sport/voetbal", kind: "En vivo y resúmenes", note: "Resúmenes y algunos directos de KNVB Beker y selección." },
+  { country: "Países Bajos", name: "KNVB (YouTube)", url: "https://www.youtube.com/@knvb", kind: "Solo resúmenes", note: "Canal oficial de la Real Asociación Neerlandesa de Fútbol." },
+  { country: "Bélgica", name: "VRT MAX · Sporza", url: "https://www.vrt.be/vrtmax/kanalen/sporza/", kind: "En vivo y resúmenes", note: "Emisora pública flamenca; gratis con perfil, algunos contenidos solo en UE." },
+  { country: "Bélgica", name: "VRT MAX · Sporza Voetbal", url: "https://www.vrt.be/vrtmax/a-z/sporza--voetbal", kind: "En vivo y resúmenes", note: "Sección oficial de fútbol de Sporza." },
+  { country: "Bélgica", name: "Royal Belgian FA (YouTube)", url: "https://www.youtube.com/@royalbelgianfa", kind: "Solo resúmenes", note: "Canal oficial de la federación belga." },
+  { country: "Suiza", name: "RTS · Football", url: "https://www.rts.ch/sport/football", kind: "En vivo y resúmenes", note: "Emisora pública suiza francófona." },
+  { country: "Suiza", name: "SRF · Fussball", url: "https://www.srf.ch/sport/fussball", kind: "En vivo y resúmenes", note: "Emisora pública suiza germanófona." },
+  { country: "Suiza", name: "SRF · Copa Suiza en vivo", url: "https://www.srf.ch/sport/fussball/schweizer-cup/schweizer-cup-total-bei-srf-alle-spiele-mit-super-league-beteiligung-live", kind: "En vivo", note: "Todos los partidos de la Copa Suiza con equipos de Super League en vivo." },
+  { country: "Austria", name: "ORF Sport+", url: "https://tv.orf.at/orfsportplus", kind: "En vivo y resúmenes", note: "Canal público austríaco; fútbol en vivo y resúmenes." },
+  { country: "Austria", name: "ORF · Fußball", url: "https://sport.orf.at/fussball/today", kind: "En vivo y resúmenes", note: "Noticias, directos y resúmenes de fútbol austríaco." },
+  { country: "Turquía", name: "TRT Spor · Canlı Yayın", url: "https://www.trtspor.com.tr/canli-yayin-izle/trt-spor", kind: "En vivo", note: "Señal en directo gratuita de la emisora pública turca." },
+  { country: "Turquía", name: "tabii · TRT Spor", url: "https://tabii.com/tr/watch/live/trtspor?trackId=150022", kind: "En vivo", note: "Plataforma oficial de TRT; registro gratuito, puede haber geobloqueo." },
+  { country: "Turquía", name: "TRT Spor · Resúmenes", url: "https://www.trtspor.com.tr/videolar/mac-ozetleri", kind: "Solo resúmenes", note: "Resúmenes y momentos destacados oficiales." },
+  { country: "Turquía", name: "TFF", url: "https://www.tff.org/", kind: "Solo resúmenes", note: "Sitio oficial de la Türkiye Futbol Federasyonu." },
+  { country: "Turquía", name: "TFF (YouTube)", url: "https://www.youtube.com/channel/UCVoNfzLtczc_TV8-xKjcmKg", kind: "Solo resúmenes", note: "Canal oficial de la federación turca." },
+  { country: "Rusia", name: "РФС ТВ", url: "https://www.youtube.com/channel/UCLNgRqvauqKU6SOzdAJSQaw", kind: "En vivo y resúmenes", note: "Canal oficial de la Unión Rusa de Fútbol." },
+  { country: "Rusia", name: "RFS", url: "https://rfs.ru/", kind: "Solo resúmenes", note: "Sitio oficial de la Russian Football Union." },
+  { country: "Japón", name: "JFA TV · Streams", url: "https://www.youtube.com/@jfa/streams", kind: "En vivo", note: "Pestaña oficial de directos de la Japan Football Association." },
+  { country: "Japón", name: "JFA TV · Videos", url: "https://www.youtube.com/@jfa/videos", kind: "En vivo y resúmenes", note: "Partidos completos, highlights y contenido de selecciones." },
+  { country: "Japón", name: "J.LEAGUE International", url: "https://www.youtube.com/channel/UCmQp6ZaAejJKKkXc_Y_lh1A", kind: "En vivo y resúmenes", note: "Canal oficial internacional de J.League." },
+  { country: "Corea del Sur", name: "KFATV", url: "https://www.youtube.com/@thekfa", kind: "En vivo y resúmenes", note: "Canal oficial de la Korea Football Association." },
+  { country: "Corea del Sur", name: "KFATV · Highlights", url: "https://www.youtube.com/playlist?list=PL9a4x_yPK_85xt9aVVDlQMFTeozIMrOV_", kind: "Solo resúmenes", note: "Playlist oficial de momentos destacados." },
+  { country: "Corea del Sur", name: "KFA Media", url: "https://media.kfa.or.kr/", kind: "Solo resúmenes", note: "Sitio oficial de medios de la KFA." },
+  { country: "India", name: "AIFF · Indian Football", url: "https://www.youtube.com/@IndianFootball", kind: "En vivo y resúmenes", note: "Canal oficial de la All India Football Federation." },
+  { country: "India", name: "AIFF · Streams", url: "https://www.youtube.com/@IndianFootball/streams", kind: "En vivo", note: "Transmisiones selectas de fútbol indio." },
+  { country: "India", name: "Indian Super League", url: "https://www.youtube.com/@IndianSuperLeague", kind: "En vivo y resúmenes", note: "Todos los partidos 2026-27 gratis en YouTube desde India; puede haber geobloqueo." },
+  { country: "Australia", name: "Football Australia (YouTube)", url: "https://www.youtube.com/channel/UC5qRwzD58S_sTEoLpl6AzTQ", kind: "En vivo y resúmenes", note: "Australia Cup y resúmenes oficiales de la federación." },
+  { country: "Nueva Zelanda", name: "NZ Football TV", url: "https://www.youtube.com/user/NZFTV/videos", kind: "Solo resúmenes", note: "Canal oficial de New Zealand Football." },
+  { country: "Nueva Zelanda", name: "TVNZ · Football", url: "https://www.tvnz.co.nz/sport/football", kind: "En vivo y resúmenes", note: "Emisora pública neozelandesa; fútbol seleccionado." },
+  { country: "Nueva Zelanda", name: "TVNZ Sport (YouTube)", url: "https://www.youtube.com/@TVNZSport", kind: "En vivo y resúmenes", note: "Resúmenes y directos selectos de fútbol." },
+  { country: "Sudáfrica", name: "SABC Sport Digital", url: "https://www.youtube.com/@SABCSportDigital", kind: "En vivo y resúmenes", note: "División deportiva oficial de SABC." },
+  { country: "Sudáfrica", name: "SABC+", url: "https://sabc-plus.com/", kind: "En vivo y resúmenes", note: "Plataforma oficial de SABC; registro gratuito." },
+  { country: "Nigeria", name: "NFF TV", url: "https://www.youtube.com/@nfftv1814", kind: "En vivo y resúmenes", note: "Canal oficial de la Nigeria Football Federation." },
+  { country: "Nigeria", name: "NFF", url: "https://www.thenff.com/", kind: "Solo resúmenes", note: "Sitio oficial de la federación nigeriana." },
+  { country: "Egipto", name: "EFA TV", url: "https://www.youtube.com/channel/UCHZWuCcKHtp3OLwQOHZC-eg", kind: "Solo resúmenes", note: "Canal oficial de la Egyptian Football Association." },
+  { country: "Egipto", name: "EFA", url: "https://www.efa.com.eg/", kind: "Solo resúmenes", note: "Sitio oficial de la federación egipcia." },
+  { country: "Marruecos", name: "FRMF", url: "https://www.youtube.com/channel/UCbQlejA3nCVMq-9qw-oZEtQ", kind: "Solo resúmenes", note: "Canal oficial de la Fédération Royale Marocaine de Football." }
+];
+
+const TV_COUNTRIES = [...new Set(TV_SOURCES.map((item) => item.country))]
+  .sort((a, b) => a.localeCompare(b, 'es'));
+
 export default function Futbol() {
   const [link, setLink] = useState('');
   const [videoId, setVideoId] = useState('');
   const [error, setError] = useState('');
+  const [tvCountry, setTvCountry] = useState('Todos');
+
+  const visibleTv = useMemo(
+    () => (tvCountry === 'Todos' ? TV_SOURCES : TV_SOURCES.filter((item) => item.country === tvCountry)),
+    [tvCountry]
+  );
 
   const submit = (event) => {
     event.preventDefault();
@@ -146,6 +282,40 @@ export default function Futbol() {
             <div className="media-card-body">
               <strong>{source.name}</strong>
               <p>{source.detail}</p>
+              <button type="button" className="link-button" onClick={() => openExternal(source.url)}>
+                Abrir fuente <ExternalLink size={14} />
+              </button>
+            </div>
+          </article>
+        ))}
+      </div>
+
+      <div className="media-section-title">
+        <h2>TV pública por país</h2>
+        <span className="tiny muted">Emisoras oficiales en abierto · se abren en tu navegador</span>
+      </div>
+
+      <div className="media-toolbar media-tv-toolbar">
+        <label className="media-field media-grow">
+          <span>País</span>
+          <select value={tvCountry} onChange={(event) => setTvCountry(event.target.value)}>
+            <option value="Todos">Todos los países</option>
+            {TV_COUNTRIES.map((name) => <option key={name} value={name}>{name}</option>)}
+          </select>
+        </label>
+        <span className="tiny muted">
+          {visibleTv.length} fuente{visibleTv.length === 1 ? '' : 's'} oficial{visibleTv.length === 1 ? '' : 'es'}
+        </span>
+      </div>
+
+      <div className="media-grid">
+        {visibleTv.map((source) => (
+          <article className="card media-card" key={`${source.country}-${source.name}`}>
+            <div className="media-card-icon" aria-hidden="true"><Trophy size={18} strokeWidth={1.7} /></div>
+            <div className="media-card-body">
+              <strong>{source.name}</strong>
+              <span className="media-tag">{source.country}</span>
+              <p>{source.kind} · {source.note}</p>
               <button type="button" className="link-button" onClick={() => openExternal(source.url)}>
                 Abrir fuente <ExternalLink size={14} />
               </button>
