@@ -39,6 +39,31 @@ const SOURCES = [
     name: 'AFA',
     detail: 'Contenido oficial de la Selección Argentina y el fútbol argentino.',
     url: 'https://www.youtube.com/@AFA'
+  },
+  {
+    name: 'UEFA',
+    detail: 'Canal oficial de la UEFA: resúmenes y contenido de competencias europeas.',
+    url: 'https://www.youtube.com/@UEFA'
+  },
+  {
+    name: 'CAF TV',
+    detail: 'Fútbol africano oficial: resúmenes y contenido de la CAF.',
+    url: 'https://www.youtube.com/channel/UCr5K057x3mHroPHsNk9OiwA'
+  },
+  {
+    name: 'AFC',
+    detail: 'Canal oficial de la Confederación Asiática de Fútbol.',
+    url: 'https://www.youtube.com/@theafc'
+  },
+  {
+    name: 'CONCACAF',
+    detail: 'Canal oficial de fútbol de Norteamérica, Centroamérica y el Caribe.',
+    url: 'https://www.youtube.com/@CONCACAF'
+  },
+  {
+    name: 'Olympics',
+    detail: 'Canal oficial olímpico: fútbol y otros deportes en vivo y bajo demanda.',
+    url: 'https://www.youtube.com/@olympics'
   }
 ];
 
