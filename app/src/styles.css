@@ -501,7 +501,7 @@ p { margin: 6px 0 12px; }
   background: var(--card-2); color: var(--muted);
   font-size: 11px; font-weight: 700; letter-spacing: .04em; white-space: nowrap;
 }
-.nav-list { display: flex; flex-direction: column; gap: 2px; }
+.nav-list { display: flex; flex-direction: column; gap: 2px; min-height: 0; overflow-y: auto; }
 .nav-item {
   display: flex;
   align-items: center;
@@ -1159,9 +1159,14 @@ p { margin: 6px 0 12px; }
   .mobile-brand { display: flex; justify-content: center; padding: 10px 12px 2px; }
   .mobile-brand .brand-wordmark-name { font-size: 30px; }
   .mobile-brand .brand-wordmark-tag { font-size: 10px; }
-  .nav-list { flex-direction: row; width: 100%; gap: 2px; }
+  .nav-list {
+    flex-direction: row; width: 100%; gap: 2px;
+    overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
+    scroll-snap-type: x proximity;
+  }
+  .nav-list::-webkit-scrollbar { display: none; }
   .nav-item {
-    flex: 1 1 0;
+    flex: 0 0 58px; scroll-snap-align: center;
     min-width: 0;
     flex-direction: column;
     gap: 2px;
@@ -1411,4 +1416,100 @@ p { margin: 6px 0 12px; }
 .news-line { height: 10px; border-radius: 5px; background: var(--line); margin: 7px 0; }
 .news-line.short { width: 78%; }
 .news-line.tiny-line { width: 45%; height: 7px; }
+
+/* ---------- Radio del mundo y fútbol oficial ---------- */
+.media-page { display: flex; flex-direction: column; gap: 14px; }
+.media-hero { align-items: center; }
+.media-hero > svg { color: #aab6ff; flex: 0 0 auto; }
+.media-hero .ghost { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+.media-toolbar { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+.media-field { display: flex; flex-direction: column; gap: 6px; min-width: 180px; }
+.media-field > span {
+  font-size: 10px; font-weight: 800; letter-spacing: .14em;
+  text-transform: uppercase; color: var(--muted);
+}
+.media-field select, .media-field input {
+  width: 100%; min-height: 40px; border: 1px solid var(--line); border-radius: 9px;
+  background: var(--card-2); color: var(--text); padding: 9px 11px; font: inherit;
+}
+.media-search { flex: 1 1 260px; }
+.media-search-input {
+  display: flex; align-items: center; gap: 8px; border: 1px solid var(--line);
+  border-radius: 9px; background: var(--card-2); padding: 0 11px;
+}
+.media-search-input svg { color: var(--muted); flex: 0 0 auto; }
+.media-search-input input { border: 0; background: transparent; padding-left: 0; }
+.media-field input:focus, .media-field select:focus, .media-search-input:focus-within {
+  outline: none; border-color: var(--accent);
+}
+.media-count { margin-top: -6px; }
+.media-player { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.media-player-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.media-player-title { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.media-player-title strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.media-player-title svg { color: #aab6ff; flex: 0 0 auto; }
+.media-player audio { width: 100%; height: 40px; }
+.media-player-hint { margin: 0; font-size: 13px; }
+.link-button {
+  display: inline-flex; align-items: center; gap: 5px; border: 0; background: transparent;
+  color: #aab6ff; cursor: pointer; font-weight: 600; padding: 2px 0;
+}
+.link-button:hover { text-decoration: underline; }
+.station-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 8px; }
+.station-row {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0;
+  padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--card); color: var(--text); text-align: left; cursor: pointer;
+  transition: border-color .15s ease, background .15s ease;
+}
+.station-row:hover { border-color: rgba(88, 101, 242, .6); background: var(--card-2); }
+.station-row.active { border-color: var(--accent); background: rgba(88, 101, 242, .14); }
+.station-avatar {
+  flex: 0 0 38px; width: 38px; height: 38px; border-radius: 8px; display: grid;
+  place-items: center; overflow: hidden; background: var(--card-2);
+  color: #aab6ff; font-weight: 800; font-size: 13px;
+}
+.station-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.station-info { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+.station-info strong { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.station-info small { color: var(--muted); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.station-play { color: #aab6ff; display: grid; place-items: center; }
+.media-empty { padding: 18px; text-align: center; color: var(--muted); font-size: 13px; }
+.media-more { align-self: center; }
+.media-link-form { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+.media-grow { flex: 1 1 320px; }
+.media-link-form .primary {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px; white-space: nowrap;
+}
+.media-frame-wrap {
+  position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 10px;
+  overflow: hidden; background: #000;
+}
+.media-frame-wrap iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.media-section-title {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+}
+.media-section-title h2 { margin: 0; font-family: 'Heph Display', Georgia, serif; font-size: 20px; }
+.media-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.media-card { display: flex; gap: 12px; padding: 14px; }
+.media-card-icon {
+  flex: 0 0 34px; width: 34px; height: 34px; border-radius: 9px; display: grid;
+  place-items: center; background: rgba(88, 101, 242, .18); color: #c3c9ff;
+}
+.media-card-body { min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.media-card-body strong { font-size: 14px; }
+.media-card-body p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
+.media-card-body .link-button { align-self: flex-start; margin-top: 2px; }
+.media-note { padding: 14px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.media-note strong { color: var(--text); }
+
+@media (max-width: 640px) {
+  .media-hero { align-items: flex-start; }
+  .media-hero > svg { display: none; }
+  .media-toolbar { flex-direction: column; align-items: stretch; }
+  .media-field, .media-search { width: 100%; min-width: 0; }
+  .station-list, .media-grid { grid-template-columns: 1fr; }
+  .media-link-form { flex-direction: column; align-items: stretch; }
+  .media-link-form .primary { width: 100%; }
+}
 

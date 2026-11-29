@@ -48,3 +48,36 @@ export function secondsToClock(value = 0) {
   const seconds = total % 60;
   return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
 }
+
+export function youtubeIdFromUrl(value) {
+  try {
+    const url = new URL(String(value || ''));
+    if (url.hostname.endsWith('youtu.be')) return url.pathname.slice(1);
+    if (url.hostname.includes('youtube.com')) {
+      const param = url.searchParams.get('v');
+      if (param) return param;
+      const match = url.pathname.match(/^\/(?:embed|live|shorts)\/([^/]+)/);
+      if (match) return match[1];
+    }
+  } catch {
+    /* no es una URL absoluta */
+  }
+  return null;
+}
+
+export function openExternal(url) {
+  const value = String(url || '');
+  if (!/^https?:\/\//i.test(value)) return;
+  const fallback = () => window.open(value, '_blank', 'noopener,noreferrer');
+  if (window.electronAPI?.openExternal) {
+    try {
+      Promise.resolve(window.electronAPI.openExternal(value))
+        .then((ok) => { if (ok === false) fallback(); })
+        .catch(fallback);
+      return;
+    } catch {
+      /* caemos al navegador del sistema */
+    }
+  }
+  fallback();
+}

@@ -1,6 +1,6 @@
 import {
   Bell, Globe2, House, MapPin, MessageCircle, MessagesSquare,
-  Newspaper, Settings, UserRound, Users
+  Newspaper, Radio as RadioIcon, Settings, Trophy, UserRound, Users
 } from 'lucide-react';
 import Avatar from './Avatar.jsx';
 import BrandWordmark from './BrandWordmark.jsx';
@@ -15,6 +15,8 @@ const NAV = [
   { id: 'notifications', icon: Bell, label: 'Avisos', short: 'Avisos' },
   { id: 'newsArgentina', icon: Newspaper, label: 'Noticias de Argentina', short: 'Arg.' },
   { id: 'newsWorld', icon: Globe2, label: 'NOTICIAS MUNDIALES', short: 'Mundo' },
+  { id: 'futbol', icon: Trophy, label: 'Fútbol', short: 'Fútbol' },
+  { id: 'radio', icon: RadioIcon, label: 'Radio', short: 'Radio' },
   { id: 'communities', icon: MessagesSquare, label: 'Comunidades', short: 'Grupos' },
   { id: 'location', icon: MapPin, label: 'Ubicación', short: 'Ubicación' },
   { id: 'profile', icon: UserRound, label: 'Mi perfil', short: 'Perfil' },

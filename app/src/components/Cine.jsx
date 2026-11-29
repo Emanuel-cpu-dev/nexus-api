@@ -3,25 +3,9 @@ import { api } from '../api.js';
 import { fileUrl } from '../config.js';
 import { getSocket } from '../socket.js';
 import Chat from './Chat.jsx';
-import { cx, initials, secondsToClock } from '../utils.js';
+import { cx, initials, secondsToClock, youtubeIdFromUrl } from '../utils.js';
 
 const EMOJIS = ['⚽', '🔥', '❤️', '😂', '👏'];
-
-function youtubeIdFromUrl(value) {
-  try {
-    const url = new URL(value);
-    if (url.hostname.endsWith('youtu.be')) return url.pathname.slice(1);
-    if (url.hostname.includes('youtube.com')) {
-      const param = url.searchParams.get('v');
-      if (param) return param;
-      const match = url.pathname.match(/^\/embed\/([^/]+)/);
-      if (match) return match[1];
-    }
-  } catch {
-    /* no es una URL absoluta */
-  }
-  return null;
-}
 
 export default function Cine({ target, chat, me, friends, onCall, onCine }) {
   const key = useMemo(() => {

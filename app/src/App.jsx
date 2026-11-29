@@ -26,6 +26,8 @@ import UserProfile from './components/UserProfile.jsx';
 import Location from './components/Location.jsx';
 import Notifications from './components/Notifications.jsx';
 import News from './components/News.jsx';
+import Futbol from './components/Futbol.jsx';
+import Radio from './components/Radio.jsx';
 import UpdateBanner from './components/UpdateBanner.jsx';
 import UiUpdateBanner from './components/UiUpdateBanner.jsx';
 import {
@@ -563,7 +565,7 @@ export default function App() {
   }, [markNoticesRead, pushScreen]);
 
   // "Tirar para abajo para actualizar" en el celular (como Instagram).
-  const pullEnabled = ['home', 'friends', 'messages', 'communities', 'location', 'profile', 'likes', 'notifications', 'newsArgentina', 'newsWorld', 'userProfile', 'settings', 'cine'].includes(view);
+  const pullEnabled = ['home', 'friends', 'messages', 'communities', 'location', 'profile', 'likes', 'notifications', 'newsArgentina', 'newsWorld', 'futbol', 'radio', 'userProfile', 'settings', 'cine'].includes(view);
 
   useEffect(() => {
     const node = contentRef.current;
@@ -1452,6 +1454,9 @@ export default function App() {
             title="NOTICIAS MUNDIALES"
           />
         )}
+
+        {view === 'futbol' && <Futbol />}
+        {view === 'radio' && <Radio />}
       </main>
 
       {call && (
