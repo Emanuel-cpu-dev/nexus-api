@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Heph — Chat, historias, videollamadas, noticias y horóscopo</title>
-  <meta name="description" content="Heph es gratis: mensajes, llamadas y videollamadas, historias, comunidades, noticias reales y horóscopo en celular y PC. Descargá gratis o apoyá el proyecto por USD 5." />
+  <title>Heph — Descargar chat, video, noticias y horóscopo</title>
+  <meta name="description" content="Heph es gratis: mensajes, llamadas y videollamadas, historias, comunidades, noticias reales y horóscopo en celular y PC. Descargá el APK desde el servidor oficial." />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="Heph · Todo lo que querés, en una sola app" />
   <meta property="og:description" content="Chat, videollamadas, historias, comunidades, noticias y horóscopo. Gratis en celular y PC." />
@@ -36,113 +36,206 @@
       {"@type":"Question","name":"¿Funciona en PC y celular?","acceptedAnswer":{"@type":"Answer","text":"Sí. La misma cuenta sirve en Android, Windows y desde el navegador."}},
       {"@type":"Question","name":"¿Cómo entro?","acceptedAnswer":{"@type":"Answer","text":"Solo con usuario y contraseña. No necesitás Google, correo ni SMS."}},
       {"@type":"Question","name":"¿Incluye noticias y horóscopo?","acceptedAnswer":{"@type":"Answer","text":"Sí. Trae noticias reales del día y horóscopo con lectura diaria y carta, dentro de la misma app."}},
-      {"@type":"Question","name":"¿Sirve para empresas o escuelas?","acceptedAnswer":{"@type":"Answer","text":"Sí. Las empresas pueden armar comunidades y canales de atención, y las escuelas pueden comunicarse con alumnos y familias."}},
       {"@type":"Question","name":"¿Quién es el dueño de Heph?","acceptedAnswer":{"@type":"Answer","text":"Heph fue creada por Emanuel Nicolás Maggio De Maggi, usuario administrador emaggi22, único titular."}}
     ]
   }
   </script>
   <style>
-    :root{--bg:#0d0e14;--card:#171923;--text:#f5f5f7;--muted:#a9adbd;--accent:#8b5cf6;--accent2:#6d28d9;--line:#2a2d3a}
-    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-    a{color:#c4b5fd}header{padding:64px 20px 36px;text-align:center;background:radial-gradient(circle at 50% 0%,#2e1065 0%,var(--bg) 65%)}
-    h1{font-size:clamp(30px,6vw,52px);line-height:1.1;margin:0 0 12px;letter-spacing:-1px}
-    h2{font-size:25px;margin:0 0 14px}main{max-width:1040px;margin:0 auto;padding:30px 20px 70px}
-    .tag{display:inline-block;padding:6px 14px;border:1px solid var(--accent);border-radius:999px;color:#ddd6fe;font-size:13px;margin-bottom:18px}
-    .lead{font-size:18px;color:var(--muted);max-width:720px;margin:0 auto 26px}
-    .buttons{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:26px}
-    .btn{display:inline-block;padding:14px 22px;border-radius:12px;text-decoration:none;font-weight:700;transition:.2s;border:1px solid transparent}
-    .btn-primary{background:var(--accent);color:#fff}.btn-primary:hover{background:var(--accent2)}
-    .btn-ghost{border-color:var(--line);color:var(--text);background:#141621}.btn-ghost:hover{border-color:var(--accent)}
-    .btn-gold{background:linear-gradient(135deg,#f59e0b,#f97316);color:#1c1917}.btn-gold:hover{filter:brightness(1.08)}
-    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin:24px 0}
-    .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
-    .card p{color:var(--muted);margin:8px 0 0}.card .ico{font-size:24px;display:block;margin-bottom:6px}
-    .price{font-size:32px;font-weight:800;color:#fbbf24;margin:6px 0}.old{text-decoration:line-through;color:#6b7280;font-size:14px}
-    .section{margin-top:48px}.sub{color:var(--muted);margin:0 0 16px;font-size:14px}
-    .mock-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
-    .mock-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:15px}
-    .mock-card>b{display:block;margin-bottom:10px}.mock-card>p{color:var(--muted);font-size:13px;margin:10px 0 0}
-    .mock-screen{height:155px;border-radius:10px;background:#0b0c12;border:1px solid var(--line);padding:10px;overflow:hidden}
-    .mock-stories{display:flex;gap:8px;margin-bottom:12px}.mock-stories i{width:27px;height:27px;border-radius:50%;background:linear-gradient(135deg,#8b5cf6,#6d28d9);display:block}
-    .mock-bubble{border-radius:10px;padding:6px 9px;font-size:11px;margin:5px 0;width:fit-content;max-width:85%}
-    .mock-bubble.other{background:#23263a;color:#e5e7eb}.mock-bubble.me{background:var(--accent);color:#fff;margin-left:auto}
-    .mock-input{height:20px;border-radius:8px;background:#1b1e2b;margin-top:12px}
-    .mock-video-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;height:112px}.mock-video-grid i{display:block;border-radius:6px;background:linear-gradient(135deg,#2e1065,#1e293b)}
-    .mock-controls{display:flex;justify-content:center;gap:8px;margin-top:10px}.mock-controls i{width:20px;height:20px;border-radius:50%;background:#3f3f60;display:block}
-    .mock-community{display:flex;gap:8px}.mock-side{width:62px;display:flex;flex-direction:column;gap:7px}.mock-side i,.mock-posts i{display:block;border-radius:6px;background:#23263a}
-    .mock-side i{height:22px}.mock-posts{flex:1;display:flex;flex-direction:column;gap:8px}.mock-posts i{height:39px}
-    .mock-news-hero{height:78px;border-radius:8px;background:linear-gradient(135deg,#3b0764,#1e293b)}
-    .mock-news-row{display:flex;gap:6px;margin-top:8px}.mock-news-row i{flex:1;height:48px;border-radius:6px;background:#23263a;display:block}
-    .mock-zodiac{font-size:15px;color:#c4b5fd;text-align:center;margin-bottom:12px}.mock-horo-card{height:90px;border-radius:8px;background:linear-gradient(135deg,#312e81,#0f172a)}
-    .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:24px 0}
-    .steps div{display:flex;gap:10px;align-items:center;background:#141621;border:1px solid var(--line);border-radius:12px;padding:12px;color:var(--muted);font-size:14px}
-    .steps b{color:var(--accent);font-size:20px}
-    details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin-bottom:10px}
-    summary{cursor:pointer;font-weight:700}details p{color:var(--muted);margin:10px 0 0}
-    footer{text-align:center;color:#6b7280;font-size:13px;padding:30px 20px;border-top:1px solid var(--line)}
-    .small{font-size:13px;color:#6b7280}
+    :root{--paper:#f4f2ed;--ink:#15191c;--soft:#3e464b;--muted:#61696d;--rule:#d9d6cd;--teal:#0f645c;--teal-d:#0b4f49}
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+    a{color:var(--teal)}
+    .mono{font:600 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--teal)}
+    .nav{position:sticky;top:0;z-index:20;background:rgba(244,242,237,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--rule);animation:rise .7s ease both}
+    .nav-in{max-width:1180px;margin:0 auto;height:64px;padding:0 28px;display:flex;align-items:center;gap:34px}
+    .brand{display:flex;align-items:center;gap:9px;text-decoration:none;color:var(--ink)}
+    .brand span{display:grid;place-items:center;width:28px;height:28px;background:var(--ink);color:#fff;border-radius:3px;font:700 13px/1 ui-monospace,Menlo,monospace}
+    .brand b{font-size:15px;letter-spacing:.16em}
+    .nav-in nav{display:flex;gap:22px;margin-right:auto}
+    .nav-in nav a{color:var(--soft);text-decoration:none;font-size:13px;font-weight:600}
+    .nav-in nav a:hover{color:var(--teal)}
+    .nav-login{color:var(--ink);text-decoration:none;font-size:13px;font-weight:700;border:1px solid var(--ink);padding:8px 16px;border-radius:3px}
+    .nav-login:hover{background:var(--ink);color:#fff}
+    main{max-width:1180px;margin:0 auto;padding:0 28px 40px}
+    .hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(300px,.9fr);gap:64px;align-items:center;padding:76px 0 58px}
+    h1{font-size:clamp(36px,4.6vw,58px);line-height:1.03;letter-spacing:-.045em;margin:18px 0 20px;max-width:660px}
+    .lead{font-size:17px;line-height:1.65;color:var(--soft);max-width:560px;margin:0 0 30px}
+    .actions{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;font-size:14px;font-weight:700;text-decoration:none;border-radius:3px;padding:13px 20px;border:1px solid transparent}
+    .btn-solid{background:var(--ink);color:#fff}.btn-solid:hover{background:var(--teal)}
+    .btn-ghost{border-color:var(--rule);color:var(--ink);background:transparent}.btn-ghost:hover{border-color:var(--ink)}
+    .btn-gold{border-color:#c27934;color:#8a4a19}.btn-gold:hover{background:#f0e2d1}
+    .fine{color:var(--muted);font-size:13px;margin:20px 0 0}
+    .hero-phone{justify-self:center;width:min(300px,100%);border:1px solid #c9c6bd;border-radius:12px;overflow:hidden;box-shadow:0 18px 40px rgba(21,25,28,.13);background:#0d0e14;animation:panel .9s cubic-bezier(.22,.7,.24,1) .3s both}
+    .hero-phone img{display:block;width:100%}
+    .hero-copy>*{animation:rise .8s cubic-bezier(.22,.7,.24,1) var(--d,0ms) both}
+    .hero-copy>:nth-child(1){--d:80ms}.hero-copy>:nth-child(2){--d:200ms}.hero-copy>:nth-child(3){--d:320ms}.hero-copy>:nth-child(4){--d:460ms}.hero-copy>:nth-child(5){--d:560ms}
+    .shot{margin:0 0 20px}
+    .shot-bar{display:flex;align-items:center;gap:6px;border:1px solid var(--rule);border-bottom:0;background:#e9e6df;padding:9px 12px;border-radius:4px 4px 0 0}
+    .shot-bar i{width:8px;height:8px;border-radius:50%;background:#c3bfb5;display:block}
+    .shot-bar span{margin-left:10px;font:11px/1 ui-monospace,Menlo,monospace;color:#6f756f}
+    .shot img{display:block;width:100%;border:1px solid var(--rule);border-radius:0 0 4px 4px;transform:scale(1.025);transition:transform 1.2s cubic-bezier(.22,.7,.24,1)}
+    .shot.is-visible img{transform:scale(1)}
+    .shot-cap{color:var(--muted);font-size:13px;margin:12px 0 0}
+    section.block{padding:60px 0;border-top:1px solid var(--rule)}
+    .head{margin-bottom:30px}
+    .head h2{font-size:32px;letter-spacing:-.035em;line-height:1.15;margin:12px 0 0}
+    .head p{color:var(--muted);font-size:14px;margin:8px 0 0}
+    .features{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:34px}
+    .feature{display:grid;grid-template-columns:26px 1fr;column-gap:12px;padding:18px 0;border-top:1px solid var(--rule)}
+    .feature svg{color:var(--teal);margin-top:2px}
+    .feature b{display:block;font-size:15px;margin-bottom:4px}
+    .feature p{color:var(--soft);font-size:13px;line-height:1.55;margin:0}
+    .net{position:relative;padding:28px 0 10px}
+    .net-line{position:absolute;left:12.5%;right:12.5%;top:34px;height:2px}
+    .net-line svg{width:100%;height:2px;overflow:visible}
+    .net-line path{fill:none;vector-effect:non-scaling-stroke}
+    .net-track{stroke:var(--rule);stroke-width:1.5}
+    .net-draw{stroke:var(--teal);stroke-width:2;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset 1.4s cubic-bezier(.4,0,.2,1) .15s}
+    .net.is-visible .net-draw{stroke-dashoffset:0}
+    .net-flow{stroke:#7ec8bd;stroke-width:2;stroke-dasharray:.035 .12;opacity:0}
+    .net.is-visible .net-flow{opacity:1;animation:flow 2.6s linear infinite .9s}
+    .nodes{position:relative;display:grid;grid-template-columns:repeat(4,1fr)}
+    .node{text-align:center;opacity:0;transform:scale(.86);transition:opacity .5s ease var(--d,0ms),transform .5s cubic-bezier(.2,.8,.3,1.2) var(--d,0ms)}
+    .net.is-visible .node{opacity:1;transform:none}
+    .node i{display:block;width:14px;height:14px;margin:0 auto 14px;border:2px solid var(--teal);border-radius:50%;background:var(--paper)}
+    .net.is-visible .node i{animation:pulse 2.6s ease-out infinite;animation-delay:var(--d,0ms)}
+    .node b{display:block;font-size:14px}.node span{display:block;font-size:12px;color:var(--muted);margin-top:3px}
+    .phones{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+    .phone{min-width:0}
+    .phone-frame{aspect-ratio:9/19;overflow:hidden;border:1px solid #c9c6bd;border-radius:10px;background:#0d0e14;box-shadow:0 8px 18px rgba(21,25,28,.1)}
+    .phone-frame img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .6s ease}
+    .phone:hover.is-visible{transform:translateY(-6px)}
+    .phone:hover .phone-frame img{transform:scale(1.045)}
+    .phone b{display:block;font-size:12px;margin-top:9px}
+    .support{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:start}
+    .price{font-size:34px;font-weight:800;letter-spacing:-.04em;margin:6px 0}
+    .support p{color:var(--soft);font-size:14px;line-height:1.65}
+    details{background:#fff;border:1px solid var(--rule);border-radius:3px;padding:14px 18px;margin-bottom:8px}
+    summary{cursor:pointer;font-weight:700;font-size:14px}
+    details p{color:var(--soft);font-size:14px;margin:10px 0 0}
+    .cta{background:var(--ink);color:#fff;border-radius:4px;padding:34px 38px;margin:20px 0 0;display:flex;align-items:center;justify-content:space-between;gap:30px}
+    .cta .mono{color:#8fd3c9}
+    .cta h2{font-size:28px;letter-spacing:-.03em;margin:12px 0 8px}
+    .cta p{color:#c4c8c6;font-size:14px;margin:0;max-width:520px}
+    .btn-light{background:transparent;color:#fff;border-color:#8a918f;white-space:nowrap}.btn-light:hover{background:#fff;color:var(--ink)}
+    footer{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;border-top:1px solid var(--rule);margin-top:36px;padding-top:20px;color:var(--muted);font-size:12px}
+    footer a{color:var(--teal);text-decoration:none;margin-left:16px}
+    @keyframes rise{from{opacity:0;transform:translate3d(0,14px,0);filter:blur(6px)}to{opacity:1;transform:none;filter:blur(0)}}
+    @keyframes panel{from{opacity:0;transform:translate3d(24px,0,0)}to{opacity:1;transform:none}}
+    @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(15,100,92,.35)}70%{box-shadow:0 0 0 12px rgba(15,100,92,0)}100%{box-shadow:0 0 0 0 rgba(15,100,92,0)}}
+    @keyframes flow{to{stroke-dashoffset:-1}}
+    .reveal{opacity:0;transform:translate3d(0,20px,0);transition:opacity .7s cubic-bezier(.22,.7,.24,1) var(--d,0ms),transform .7s cubic-bezier(.22,.7,.24,1) var(--d,0ms)}
+    .reveal.is-visible{opacity:1;transform:none}
+    @media(max-width:900px){.hero{grid-template-columns:1fr;gap:34px;padding-top:44px}.hero-phone{justify-self:start}.features{grid-template-columns:repeat(2,minmax(0,1fr))}.phones{grid-template-columns:repeat(3,minmax(0,1fr))}.support{grid-template-columns:1fr;gap:22px}}
+    @media(max-width:640px){.nav-in{padding:0 16px;gap:14px}.nav-in nav{display:none}main{padding:0 16px 30px}.hero{padding:34px 0 36px}h1{font-size:36px}.lead{font-size:15px}.actions{gap:12px}.actions .btn{width:100%}.features{grid-template-columns:1fr}.phones{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.nodes{grid-template-columns:repeat(2,1fr);gap:26px 0}.net-line{display:none}.cta{flex-direction:column;align-items:flex-start;padding:26px 22px}.cta .btn{width:100%}}
+    @media(prefers-reduced-motion:reduce){.nav,.hero-copy>*,.hero-phone,.reveal,.node{animation:none!important;transition:none!important;opacity:1!important;transform:none!important;filter:none!important}.shot img{transform:none!important;transition:none!important}.net-draw{stroke-dashoffset:0!important;transition:none!important}.net-flow{animation:none!important;opacity:0!important}.node i{animation:none!important}}
   </style>
 </head>
 <body>
-<header>
-  <span class="tag">redes sociales · chat · videollamadas · noticias · horóscopo</span>
-  <h1>Todo lo que querés,<br>en una sola app.</h1>
-  <p class="lead">Heph junta mensajes, llamadas, videollamadas, historias, comunidades, noticias reales y horóscopo. En tu celular y en tu PC. Entrás con usuario y contraseña, sin Google, correo ni SMS.</p>
-  <div class="buttons">
-    <a class="btn btn-primary" id="btn-apk" href="/Nexus.apk">Descargar gratis para Android</a>
-    <a class="btn btn-ghost" id="btn-play" href="#">Ver en Google Play</a>
-    <a class="btn btn-ghost" id="btn-contacto2" href="#">Hablar con el creador</a>
-    <a class="btn btn-gold" id="btn-pro" href="#">Apoyar Heph · USD 5</a>
+<header class="nav">
+  <div class="nav-in">
+    <a class="brand" href="/" aria-label="Heph, inicio"><span>H</span><b>HEPH</b></a>
+    <nav><a href="#funciones">Funciones</a><a href="#pantallas">Pantallas</a><a href="/empresas">Empresas</a><a href="/">Volver al inicio</a></nav>
+    <a class="nav-login" href="/#acceso">Entrar</a>
   </div>
-  <p class="small" style="margin-top:14px">Gratis para usar. El apoyo de USD 5 es opcional y se coordina por WhatsApp.</p>
 </header>
+
 <main>
-  <section class="grid">
-    <div class="card"><span class="ico">💬</span><b>Mensajes</b><p>Chats individuales y grupales, menciones y avisos en el celular y la PC.</p></div>
-    <div class="card"><span class="ico">📞</span><b>Llamadas y video</b><p>Audio, videollamadas y pantalla compartida, con la misma cuenta en todos lados.</p></div>
-    <div class="card"><span class="ico">✨</span><b>Historias</b><p>Publicá momentos, mirá los de tus amigos y reaccioná sin cambiar de app.</p></div>
-    <div class="card"><span class="ico">👥</span><b>Comunidades</b><p>Grupos por tema, curso o equipo, con administradores y espacios privados.</p></div>
-    <div class="card"><span class="ico">📰</span><b>Noticias</b><p>Lo que pasa hoy, resumido y disponible dentro de Heph.</p></div>
-    <div class="card"><span class="ico">🔮</span><b>Horóscopo</b><p>Lectura diaria, signo y carta del día al lado de tus chats.</p></div>
+  <section class="hero">
+    <div class="hero-copy">
+      <p class="mono">Descarga oficial · Android, Windows y web</p>
+      <h1>Heph, en tu bolsillo y en tu escritorio.</h1>
+      <p class="lead">Descargá la app desde este servidor, creá tu cuenta con usuario y contraseña y usá la misma identidad en el celular y la PC. Sin Google, correo ni SMS.</p>
+      <div class="actions">
+        <a class="btn btn-solid" id="btn-apk" href="/Nexus.apk">Descargar para Android</a>
+        <a class="btn btn-ghost" id="btn-play" href="#">Google Play</a>
+        <a class="btn btn-gold" id="btn-pro" href="#">Apoyar Heph · USD 5</a>
+      </div>
+      <p class="fine">Gratis. El apoyo de USD 5 es opcional y se coordina por WhatsApp.</p>
+    </div>
+    <div class="hero-phone"><img src="/screens/chats.jpg" alt="Conversaciones de Heph en el celular" /></div>
   </section>
 
-  <section class="section">
-    <h2>Para quién</h2>
-    <div class="grid">
-      <div class="card"><h2>Personas</h2><p>Chateá, llamá, compartí historias, hacé amigos y mirá el horóscopo y las noticias del día.</p></div>
-      <div class="card"><h2>Empresas</h2><p>Comunidades privadas, atención a clientes, videollamadas de equipo y perfil verificado. <a href="/empresas">Ver empresas →</a> o <a href="/enterprise">Enterprise (tipo Meet) →</a></p></div>
-      <div class="card"><h2>Escuelas</h2><p>Grupos por curso, avisos a familias y clases por video con una sola cuenta. <a href="/escuelas">Ver escuelas →</a></p></div>
-    </div>
-    <div class="steps">
-      <div><b>1</b><span>Descargá la app o entrá desde el navegador.</span></div>
-      <div><b>2</b><span>Creá tu cuenta con usuario y contraseña.</span></div>
-      <div><b>3</b><span>Invitá a tu gente y armá tus comunidades.</span></div>
+  <section class="shot reveal" aria-label="Heph en la computadora">
+    <div class="shot-bar"><i></i><i></i><i></i><span>heph · escritorio</span></div>
+    <img src="/screens/heph-pc.jpg" alt="Heph en la computadora: menú, mensajes directos y publicaciones" loading="lazy" />
+    <p class="shot-cap">La misma cuenta en la PC: menú, mensajes, avisos, noticias y comunidades.</p>
+  </section>
+
+  <section class="block" id="funciones">
+    <div class="head reveal"><span class="mono">01 / Funciones</span><h2>Lo que hay adentro</h2></div>
+    <div class="features">
+      <div class="feature reveal" style="--d:0ms"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5z"/></svg><div><b>Mensajes</b><p>Chats individuales y grupales, menciones y avisos en el celular y la PC.</p></div></div>
+      <div class="feature reveal" style="--d:90ms"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 8-6 4 6 4V8Z"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg><div><b>Llamadas y video</b><p>Audio, videollamadas y pantalla compartida con la misma cuenta.</p></div></div>
+      <div class="feature reveal" style="--d:180ms"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg><div><b>Historias</b><p>Publicá un momento y mirá los de tu gente sin cambiar de app.</p></div></div>
+      <div class="feature reveal" style="--d:0ms"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><div><b>Comunidades</b><p>Grupos por tema, curso o equipo, con administradores y canales privados.</p></div></div>
+      <div class="feature reveal" style="--d:90ms"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9h4"/><path d="M10 6h8"/><path d="M10 10h8"/><path d="M10 14h8"/></svg><div><b>Noticias</b><p>Lo que pasa en Argentina y en el mundo, disponible dentro de Heph.</p></div></div>
+      <div class="feature reveal" style="--d:180ms"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><div><b>Horóscopo</b><p>Lectura del día por signo, con datos actualizados y carta.</p></div></div>
     </div>
   </section>
 
-  <section class="section">
-    <h2>Apoyar Heph · USD 5</h2>
-    <div class="card">
-      <p><b>La descarga es gratis.</b> Si decidís apoyar Heph con un pago único de USD 5, entrás en la lista de primeros miembros. Heph es creada y dirigida por su único titular.</p>
-      <div class="price">USD 5 <span class="old">pago único</span></div>
-      <p>Incluye: acceso anticipado a las nuevas versiones, insignia de agradecimiento en tu perfil, soporte prioritario y tu nombre en la lista pública de primeros miembros. No es una suscripción y no se cobra nada adentro de la app.</p>
-      <a class="btn btn-gold" id="btn-pro2" href="#">Quiero apoyar Heph por USD 5</a>
-      <p style="margin-top:14px">¿Querés desarrollo a medida, una integración o una licencia de equipo? <a id="btn-contacto" href="#">Escribinos por WhatsApp →</a></p>
+  <section class="block">
+    <div class="head reveal"><span class="mono">02 / Conexión</span><h2>Un solo hilo entre vos y tu gente</h2><p>Mensajes, comunidades y noticias comparten la misma cuenta.</p></div>
+    <div class="net reveal">
+      <div class="net-line" aria-hidden="true"><svg viewBox="0 0 100 2" preserveAspectRatio="none"><path class="net-track" d="M0 1 H100"/><path class="net-draw" d="M0 1 H100" pathLength="1"/><path class="net-flow" d="M0 1 H100" pathLength="1"/></svg></div>
+      <div class="nodes">
+        <div class="node" style="--d:0ms"><i></i><b>Vos</b><span>Tu cuenta</span></div>
+        <div class="node" style="--d:180ms"><i></i><b>Mensajes</b><span>Chat y video</span></div>
+        <div class="node" style="--d:360ms"><i></i><b>Comunidades</b><span>Grupos propios</span></div>
+        <div class="node" style="--d:540ms"><i></i><b>Tu gente</b><span>Sin intermediarios</span></div>
+      </div>
     </div>
   </section>
 
-  <section class="section">
-    <h2>Preguntas frecuentes</h2>
+  <section class="block" id="pantallas">
+    <div class="head reveal"><span class="mono">03 / Pantallas</span><h2>Así se ve en el celular</h2><p>Capturas reales de la app, sin dibujos ni maquetas.</p></div>
+    <div class="phones">
+      <div class="phone reveal" style="--d:0ms"><div class="phone-frame"><img src="/screens/chats.jpg" alt="Lista de conversaciones de Heph" loading="lazy" /></div><b>Mensajes</b></div>
+      <div class="phone reveal" style="--d:100ms"><div class="phone-frame"><img src="/screens/inicio.jpg" alt="Inicio de Heph con publicaciones" loading="lazy" /></div><b>Inicio</b></div>
+      <div class="phone reveal" style="--d:200ms"><div class="phone-frame"><img src="/screens/historias.jpg" alt="Historias y noticias dentro de Heph" loading="lazy" /></div><b>Historias y noticias</b></div>
+      <div class="phone reveal" style="--d:300ms"><div class="phone-frame"><img src="/screens/horoscopo.jpg" alt="Horóscopo diario de Heph" loading="lazy" /></div><b>Horóscopo</b></div>
+      <div class="phone reveal" style="--d:400ms"><div class="phone-frame"><img src="/screens/ubicacion.jpg" alt="Ubicación compartida entre amigos" loading="lazy" /></div><b>Ubicación</b></div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="head reveal"><span class="mono">04 / Apoyo</span><h2>Apoyar Heph · USD 5</h2></div>
+    <div class="support reveal">
+      <div>
+        <div class="price">USD 5</div>
+        <p>Pago único, opcional. Incluye acceso anticipado a las versiones nuevas, insignia de agradecimiento en tu perfil, soporte prioritario y tu nombre en la lista de primeros miembros. No es una suscripción y no se cobra nada adentro de la app.</p>
+        <a class="btn btn-gold" id="btn-pro2" href="#">Quiero apoyar Heph por USD 5</a>
+      </div>
+      <div>
+        <p><b>Para empresas, escuelas o desarrollo a medida:</b> cada licencia se coordina directamente con el creador. También para integraciones y consultas.</p>
+        <p><a id="btn-contacto" href="#">Hablar por WhatsApp →</a></p>
+        <p><a href="/empresas">Heph para empresas</a> · <a href="/escuelas">Heph para escuelas</a> · <a href="/enterprise">Enterprise</a></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="head reveal"><span class="mono">05 / Preguntas</span><h2>Lo que se pregunta la gente</h2></div>
     <details><summary>¿Es obligatorio pagar para descargar?</summary><p>No. Podés descargar y usar Heph gratis. Los USD 5 son un apoyo opcional al proyecto y dan acceso anticipado y beneficios.</p></details>
     <details><summary>¿Qué incluye el apoyo de USD 5?</summary><p>Acceso anticipado a versiones nuevas, insignia de agradecimiento, soporte prioritario y tu nombre en la lista de primeros miembros.</p></details>
     <details><summary>¿Tiene noticias y horóscopo?</summary><p>Sí. Trae noticias reales del día y horóscopo con lectura diaria y carta, dentro de la misma app.</p></details>
-    <details><summary>¿Puedo usar Heph en mi empresa?</summary><p>Sí. Mirá la página <a href="/empresas">Heph para empresas</a> o <a href="/enterprise">Heph Enterprise</a>.</p></details>
-    <details><summary>¿Y en una escuela?</summary><p>Sí. Mirá <a href="/escuelas">Heph para escuelas</a>: grupos por curso, avisos a familias y videollamadas.</p></details>
     <details><summary>¿Dónde se guardan mis datos?</summary><p>En el servidor propio de Heph. No vendemos datos. Leé la <a href="/privacy.html">política de privacidad</a>.</p></details>
     <details><summary>¿Quién hizo Heph?</summary><p>Emanuel Nicolás Maggio De Maggi, usuario administrador emaggi22, único titular.</p></details>
   </section>
+
+  <section class="cta reveal">
+    <div><span class="mono">06 / Contacto</span><h2>¿Querés hablar conmigo?</h2><p>Desarrollo, integraciones, licencias o una consulta. Escribime directo por WhatsApp.</p></div>
+    <a class="btn btn-light" id="btn-contacto2" href="#">Abrir WhatsApp</a>
+  </section>
+
+  <footer>
+    <span>© 2026 Heph · Creador y único titular: Emanuel Nicolás Maggio De Maggi (emaggi22).</span>
+    <span><a href="/privacy.html">Privacidad</a><a id="btn-contacto-footer" href="#">Hablar conmigo por WhatsApp</a></span>
+  </footer>
 </main>
-<footer>© 2026 Heph · Creador y único titular: Emanuel Nicolás Maggio De Maggi (emaggi22) · <a id="btn-contacto-footer" href="#">Hablar conmigo por WhatsApp</a> · <a href="/privacy.html">Privacidad</a></footer>
+
 <script>
 (async function(){
   let cfg={};
@@ -159,9 +252,13 @@
   ['btn-pro','btn-pro2'].forEach(id=>document.getElementById(id)?.addEventListener('click',()=>track('pro_click')));
   bp?.addEventListener('click',()=>track('play_click'));
   apk?.addEventListener('click',()=>track('apk_click'));
-  document.getElementById('btn-contacto')?.addEventListener('click',()=>track('contacto_click'));
-  document.getElementById('btn-contacto2')?.addEventListener('click',()=>track('contacto_click'));
-  document.getElementById('btn-contacto-footer')?.addEventListener('click',()=>track('contacto_click'));
+  ['btn-contacto','btn-contacto2','btn-contacto-footer'].forEach(id=>document.getElementById(id)?.addEventListener('click',()=>track('contacto_click')));
+  if('IntersectionObserver' in window){
+    const io=new IntersectionObserver(es=>es.forEach(e=>e.target.classList.toggle('is-visible',e.isIntersecting)),{threshold:.12,rootMargin:'0px 0px -6% 0px'});
+    document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+  }else{
+    document.querySelectorAll('.reveal').forEach(el=>el.classList.add('is-visible'));
+  }
 })();
 </script>
 </body>

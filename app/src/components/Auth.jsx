@@ -1,12 +1,39 @@
 import { useEffect, useRef, useState } from 'react';
+import {
+  ArrowDown, ArrowUpRight, Images, MapPin, MessageCircle,
+  MoonStar, Newspaper, PhoneCall, UsersRound
+} from 'lucide-react';
 import { api } from '../api.js';
 import { getServerUrl, setServerUrl, isServerUrlAutomatic } from '../config.js';
-import BrandWordmark from './BrandWordmark.jsx';
 
 const USER_KEY = 'nexus_user';
 const PASS_KEY = 'nexus_pass';
 const REMEMBER_KEY = 'nexus_remember';
 const WA = 'https://wa.me/5493516990418?text=Hola%20Emanuel%2C%20quiero%20hablar%20con%20vos%20sobre%20Heph.';
+
+const FEATURES = [
+  { icon: MessageCircle, title: 'Mensajes', text: 'Chats individuales y grupales, menciones y avisos que llegan al celular y a la PC.' },
+  { icon: PhoneCall, title: 'Llamadas y video', text: 'Audio, videollamadas y pantalla compartida con la misma cuenta en todos lados.' },
+  { icon: Images, title: 'Historias', text: 'Publicá un momento y mirá los de tu gente sin cambiar de app.' },
+  { icon: UsersRound, title: 'Comunidades', text: 'Grupos por tema, curso o equipo, con administradores y canales privados.' },
+  { icon: Newspaper, title: 'Noticias', text: 'Lo que pasa en Argentina y en el mundo, disponible dentro de Heph.' },
+  { icon: MoonStar, title: 'Horóscopo', text: 'Lectura del día por signo, con datos actualizados y carta.' }
+];
+
+const SHOTS = [
+  { src: '/screens/chats.jpg', label: 'Mensajes', alt: 'Lista de conversaciones de Heph en el celular' },
+  { src: '/screens/inicio.jpg', label: 'Inicio', alt: 'Inicio de Heph con publicaciones y amigos' },
+  { src: '/screens/historias.jpg', label: 'Historias y noticias', alt: 'Historias y noticias dentro de Heph' },
+  { src: '/screens/horoscopo.jpg', label: 'Horóscopo', alt: 'Horóscopo diario de Heph en el celular' },
+  { src: '/screens/ubicacion.jpg', label: 'Ubicación', alt: 'Ubicación compartida entre amigos en Heph' }
+];
+
+const NODES = [
+  { title: 'Vos', sub: 'Tu cuenta' },
+  { title: 'Mensajes', sub: 'Chat y video' },
+  { title: 'Comunidades', sub: 'Grupos propios' },
+  { title: 'Tu gente', sub: 'Sin intermediarios' }
+];
 
 function readRemembered() {
   try {
@@ -30,6 +57,7 @@ function track(event) {
 }
 
 export default function Auth({ onAuthenticated }) {
+  const rootRef = useRef(null);
   const [view, setView] = useState('login');
   const [serverUrl, setUrl] = useState(getServerUrl());
   const automatic = isServerUrlAutomatic();
@@ -49,6 +77,20 @@ export default function Auth({ onAuthenticated }) {
       .then((r) => r.json())
       .then(setSales)
       .catch(() => {});
+  }, []);
+
+  // Movimiento ligero: revelar al entrar en pantalla y volver al estado inicial al salir.
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root || !('IntersectionObserver' in window)) return undefined;
+    const items = root.querySelectorAll('.reveal');
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        entry.target.classList.toggle('is-visible', entry.isIntersecting);
+      }
+    }, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
+    items.forEach((item) => observer.observe(item));
+    return () => observer.disconnect();
   }, []);
 
   function prepare() {
@@ -119,157 +161,225 @@ export default function Auth({ onAuthenticated }) {
   const supportUrl = sales.payPro5 || contactUrl;
 
   return (
-    <div className="auth-screen">
-      <section className="landing">
-        <div className="landing-hero">
-          <span className="landing-tag">red social · chat · videollamadas · comunidades</span>
-          <h1>Todo lo que querés,<br />en una sola app.</h1>
-          <p className="landing-lead">
-            Heph junta mensajes, llamadas, videollamadas, historias, comunidades, noticias reales y horóscopo.
-            En tu celular y en tu PC. Entrás con usuario y contraseña, sin Google, correo ni SMS.
-          </p>
-          <div className="landing-actions">
-            <a className="landing-btn primary" href={downloadUrl} onClick={() => track('apk_click')}>
-              Descargar gratis para Android
-            </a>
-            <a className="landing-btn ghost" href={contactUrl} target="_blank" rel="noreferrer" onClick={() => track('contacto_click')}>
-              Hablar con el creador
-            </a>
-            <a className="landing-btn gold" href={supportUrl} target="_blank" rel="noreferrer" onClick={() => track('pro_click')}>
-              Apoyar Heph · USD 5
-            </a>
+    <div className="auth-screen" ref={rootRef}>
+      <header className="lp-nav">
+        <div className="lp-nav-inner">
+          <a className="lp-brand" href="/" aria-label="Heph, inicio"><span>H</span><b>HEPH</b></a>
+          <nav>
+            <a href="#funciones">Funciones</a>
+            <a href="#pantallas">Pantallas</a>
+            <a href="/empresas">Empresas</a>
+            <a href="/descargar">Descargar</a>
+          </nav>
+          <a className="lp-nav-login" href="#acceso">Entrar</a>
+        </div>
+      </header>
+
+      <main className="lp-main">
+        <section className="lp-hero">
+          <div className="lp-hero-copy">
+            <p className="lp-eyebrow">Red social propia · Argentina</p>
+            <h1>Tu gente, tus conversaciones, tu servidor.</h1>
+            <p className="lp-lead">
+              Mensajes, llamadas, historias, comunidades, noticias y horóscopo en una sola app.
+              Usá la misma cuenta en Android, Windows y el navegador.
+            </p>
+            <div className="lp-actions">
+              <a className="lp-btn lp-btn-solid" href={downloadUrl} onClick={() => track('apk_click')}>
+                Descargar para Android <ArrowUpRight size={16} aria-hidden="true" />
+              </a>
+              <a className="lp-btn lp-btn-text" href="#pantallas">
+                Ver pantallas <ArrowDown size={16} aria-hidden="true" />
+              </a>
+            </div>
+            <p className="lp-fine">Entrás con usuario y contraseña. Sin Google, correo ni SMS.</p>
           </div>
-          <p className="landing-note">Gratis para usar. El apoyo de USD 5 es opcional y se coordina por WhatsApp.</p>
-        </div>
 
-        <div className="landing-grid">
-          <div className="landing-card"><span>💬</span><b>Mensajes</b><p>Chats individuales y grupales, menciones y avisos que llegan al celular y a la PC.</p></div>
-          <div className="landing-card"><span>📞</span><b>Llamadas y video</b><p>Audio, videollamadas y pantalla compartida. Lo mismo en Android, Windows y web.</p></div>
-          <div className="landing-card"><span>✨</span><b>Historias</b><p>Publicá momentos, mirá los de tus amigos y reaccioná en un solo lugar.</p></div>
-          <div className="landing-card"><span>👥</span><b>Comunidades</b><p>Grupos por tema, curso o equipo, con administradores y espacios privados.</p></div>
-          <div className="landing-card"><span>📰</span><b>Noticias</b><p>Resúmenes reales del día, sin salir de la app ni perderte entre diez sitios.</p></div>
-          <div className="landing-card"><span>🔮</span><b>Horóscopo</b><p>Tu signo, tu lectura diaria y la carta del día, al lado de tus chats.</p></div>
-        </div>
+          <div className="lp-access" id="acceso">
+            <div className="lp-access-head"><b>Ingresar a Heph</b><span className="lp-access-index">Cuenta propia</span></div>
+            <div className="auth-card">
+              {automatic ? (
+                <small className="hint">Conectado automáticamente a {serverUrl}</small>
+              ) : (
+                <label>
+                  URL del servidor
+                  <input
+                    type="text"
+                    value={serverUrl}
+                    onChange={(e) => setUrl(e.target.value)}
+                    placeholder="https://tu-app.onrender.com"
+                    spellCheck={false}
+                  />
+                </label>
+              )}
 
-        <h2 className="landing-h2">Para quién</h2>
-        <div className="landing-grid">
-          <div className="landing-card"><span>👤</span><b>Personas</b><p>Chateá, llamá, compartí historias y mirá noticias y horóscopo con amigos y familia.</p></div>
-          <div className="landing-card"><span>🏢</span><b>Empresas</b><p>Comunidades privadas, atención a clientes y videollamadas. <a href="/empresas">Ver más →</a></p></div>
-          <div className="landing-card"><span>🎓</span><b>Escuelas</b><p>Grupos por curso, avisos a familias y clases por video. <a href="/escuelas">Ver más →</a></p></div>
-          <div className="landing-card"><span>🚀</span><b>Enterprise</b><p>Plan corporativo tipo Meet, armado por nosotros. <a href="/enterprise">Ver más →</a></p></div>
-        </div>
+              <form onSubmit={handleSubmit}>
+                <div className="tabs">
+                  <button type="button" className={view === 'login' ? 'active' : ''} onClick={() => { setView('login'); setError(''); }}>
+                    Iniciar sesión
+                  </button>
+                  <button type="button" className={view === 'register' ? 'active' : ''} onClick={() => { setView('register'); setError(''); }}>
+                    Crear cuenta
+                  </button>
+                </div>
 
-        <div className="landing-steps">
-          <div><b>1</b><span>Descargá la app o entrá desde el navegador.</span></div>
-          <div><b>2</b><span>Creá tu cuenta con usuario y contraseña.</span></div>
-          <div><b>3</b><span>Invitá a tu gente y armá tus comunidades.</span></div>
-        </div>
+                <label>
+                  Usuario
+                  <input
+                    type="text"
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                    placeholder="mi_usuario"
+                    autoComplete="username"
+                    required
+                  />
+                </label>
 
-        <div className="landing-cta">
-          <b>¿Querés que lo armemos para tu equipo, tu escuela o tu proyecto?</b>
-          <p>Escribinos por WhatsApp: desarrollo a medida, integraciones, licencias o simplemente para charlar.</p>
-          <a className="landing-btn primary" href={contactUrl} target="_blank" rel="noreferrer" onClick={() => track('contacto_click')}>
-            Hablar por WhatsApp
+                {view === 'register' && (
+                  <label>
+                    Nombre visible
+                    <input
+                      type="text"
+                      value={displayName}
+                      onChange={(e) => setDisplayName(e.target.value)}
+                      placeholder="Cómo te verán tus amigos"
+                      required
+                    />
+                  </label>
+                )}
+
+                <label>
+                  Contraseña
+                  <input
+                    type="password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Mínimo 6 caracteres"
+                    autoComplete={view === 'login' ? 'current-password' : 'new-password'}
+                    required
+                  />
+                </label>
+
+                <label className="remember-row">
+                  <input
+                    type="checkbox"
+                    checked={remember}
+                    onChange={(e) => setRemember(e.target.checked)}
+                  />
+                  Recordarme en este dispositivo
+                </label>
+                <small className="hint">Si cerrás sesión a propósito, se borran los datos guardados.</small>
+
+                {error && <div className="error-box">{error}</div>}
+
+                <button className="primary wide" type="submit" disabled={busy}>
+                  {busy ? 'Un momento…' : view === 'login' ? 'Entrar' : 'Crear cuenta'}
+                </button>
+                <small className="hint">
+                  Al entrar aceptás la <a href="/privacy.html" target="_blank" rel="noreferrer">política de privacidad</a>.
+                </small>
+              </form>
+            </div>
+            <p className="lp-access-foot">Tus datos quedan en el servidor de Heph. <a href="/privacy.html" target="_blank" rel="noreferrer">Cómo los manejamos</a></p>
+          </div>
+        </section>
+
+        <section className="lp-shot reveal" aria-label="Heph en la computadora">
+          <div className="lp-shot-bar"><i /><i /><i /><span>heph · escritorio</span></div>
+          <img src="/screens/heph-pc.jpg" alt="Heph en la computadora: menú, mensajes directos y publicaciones" loading="lazy" />
+          <p className="lp-shot-cap">La misma cuenta en la PC: menú, mensajes, avisos, noticias y comunidades.</p>
+        </section>
+
+        <section className="lp-section" id="funciones">
+          <div className="lp-section-head reveal"><span>01 / Funciones</span><h2>Lo que hay adentro</h2></div>
+          <div className="lp-features">
+            {FEATURES.map(({ icon: Icon, title, text }, index) => (
+              <div className="lp-feature reveal" style={{ '--d': `${(index % 3) * 90}ms` }} key={title}>
+                <Icon size={20} strokeWidth={1.7} aria-hidden="true" />
+                <div><b>{title}</b><p>{text}</p></div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="lp-section lp-net-section" id="conexion">
+          <div className="lp-section-head reveal"><span>02 / Conexión</span><h2>Un solo hilo entre vos y tu gente</h2><p>Mensajes, comunidades y noticias comparten la misma cuenta.</p></div>
+          <div className="lp-net reveal">
+            <div className="lp-net-line-wrap" aria-hidden="true">
+              <svg viewBox="0 0 100 2" preserveAspectRatio="none">
+                <path className="lp-net-track" d="M0 1 H100" />
+                <path className="lp-net-draw" d="M0 1 H100" pathLength="1" />
+                <path className="lp-net-flow" d="M0 1 H100" pathLength="1" />
+              </svg>
+            </div>
+            <div className="lp-net-nodes">
+              {NODES.map((node, index) => (
+                <div className="lp-net-node" style={{ '--d': `${index * 180}ms` }} key={node.title}>
+                  <i />
+                  <b>{node.title}</b>
+                  <span>{node.sub}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="lp-section" id="pantallas">
+          <div className="lp-section-head reveal">
+            <span>03 / Pantallas</span>
+            <h2>Así se ve en el celular</h2>
+            <p>Capturas reales de la app, sin dibujos ni maquetas.</p>
+          </div>
+          <div className="lp-shots">
+            {SHOTS.map((shot, index) => (
+              <div className="lp-phone reveal" style={{ '--d': `${index * 100}ms` }} key={shot.src}>
+                <div className="lp-phone-frame"><img src={shot.src} alt={shot.alt} loading="lazy" /></div>
+                <b>{shot.label}</b>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="lp-section lp-split">
+          <div className="reveal">
+            <span>04 / Instituciones</span>
+            <h2>Empresas y escuelas</h2>
+          </div>
+          <div className="lp-split-cols reveal">
+            <div>
+              <h3>Empresas</h3>
+              <p>Comunidades privadas, canales de atención y videollamadas de equipo con una sola cuenta.</p>
+              <a href="/empresas">Heph para empresas →</a>
+              <p style={{ marginTop: '10px' }}><a href="/enterprise">Enterprise, tipo Meet →</a></p>
+            </div>
+            <div>
+              <h3>Escuelas</h3>
+              <p>Grupos por curso, avisos a familias y clases por video, sin depender de tres apps distintas.</p>
+              <a href="/escuelas">Heph para escuelas →</a>
+            </div>
+          </div>
+        </section>
+
+        <section className="lp-cta reveal">
+          <div>
+            <span>05 / Contacto</span>
+            <h2>¿Querés hablar conmigo?</h2>
+            <p>Desarrollo, integraciones, licencias o una consulta. Escribime directo por WhatsApp.</p>
+          </div>
+          <a className="lp-btn lp-btn-light" href={contactUrl} target="_blank" rel="noreferrer" onClick={() => track('contacto_click')}>
+            Abrir WhatsApp <ArrowUpRight size={16} aria-hidden="true" />
           </a>
-        </div>
+        </section>
 
-        <p className="landing-owner">
-          Creador y único titular: Emanuel Nicolás Maggio De Maggi (emaggi22).
-          No vendemos datos. <a href="/privacy.html" target="_blank" rel="noreferrer">Privacidad</a> ·
-          <a href="/descargar">Página de descarga</a>
-        </p>
-      </section>
-
-      <div className="auth-card">
-        <BrandWordmark />
-        <p className="muted">Tu espacio para hablar, llamar y ver videos juntos.</p>
-
-        {automatic ? (
-          <small className="hint">Conectado automáticamente a {serverUrl}</small>
-        ) : (
-          <label>
-            URL del servidor
-            <input
-              type="text"
-              value={serverUrl}
-              onChange={(e) => setUrl(e.target.value)}
-              placeholder="https://tu-app.onrender.com"
-              spellCheck={false}
-            />
-          </label>
-        )}
-
-        <form onSubmit={handleSubmit}>
-          <div className="tabs">
-            <button type="button" className={view === 'login' ? 'active' : ''} onClick={() => { setView('login'); setError(''); }}>
-              Iniciar sesión
-            </button>
-            <button type="button" className={view === 'register' ? 'active' : ''} onClick={() => { setView('register'); setError(''); }}>
-              Crear cuenta
-            </button>
-          </div>
-
-          <small className="hint">
-            Entrá con tu usuario y contraseña. Si sos nuevo, elegí Crear cuenta.
-          </small>
-
-          <label>
-            Usuario
-            <input
-              type="text"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              placeholder="mi_usuario"
-              autoComplete="username"
-              required
-            />
-          </label>
-
-          {view === 'register' && (
-            <label>
-              Nombre visible
-              <input
-                type="text"
-                value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
-                placeholder="Cómo te verán tus amigos"
-                required
-              />
-            </label>
-          )}
-
-          <label>
-            Contraseña
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Mínimo 6 caracteres"
-              autoComplete={view === 'login' ? 'current-password' : 'new-password'}
-              required
-            />
-          </label>
-
-          <label className="remember-row">
-            <input
-              type="checkbox"
-              checked={remember}
-              onChange={(e) => setRemember(e.target.checked)}
-            />
-            Recordarme en este dispositivo
-          </label>
-          <small className="hint">Si cerrás sesión a propósito, se borran los datos guardados.</small>
-          <small className="hint">
-            Al entrar aceptás la <a href="https://nexus-api-cdxi.onrender.com/privacy.html" target="_blank" rel="noreferrer">política de privacidad</a>.
-          </small>
-
-          {error && <div className="error-box">{error}</div>}
-
-          <button className="primary wide" type="submit" disabled={busy}>
-            {busy ? 'Un momento…' : view === 'login' ? 'Entrar' : 'Crear cuenta'}
-          </button>
-        </form>
-      </div>
+        <footer className="lp-footer">
+          <span>© 2026 Heph · Emanuel Nicolás Maggio De Maggi (emaggi22), único titular.</span>
+          <span>
+            <a href="/descargar">Descargar</a>
+            <a href="/privacy.html" target="_blank" rel="noreferrer">Privacidad</a>
+            <a href={supportUrl} target="_blank" rel="noreferrer" onClick={() => track('pro_click')}>Apoyar Heph</a>
+          </span>
+        </footer>
+      </main>
     </div>
   );
 }
