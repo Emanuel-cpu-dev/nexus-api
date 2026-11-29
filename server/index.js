@@ -88,7 +88,17 @@ function sendIndex(res) {
   res.setHeader('Cache-Control', 'no-store, max-age=0, must-revalidate');
   return res.sendFile(join(uiDir, 'index.html'));
 }
-app.use(express.static(uiDir, { index: false, maxAge: '1y', immutable: true }));
+app.use(express.static(uiDir, {
+  index: false,
+  maxAge: '1y',
+  immutable: true,
+  setHeaders(res, filePath) {
+    // Las vistas de ejemplo se reemplazan en cada rediseño: no deben quedar un año en caché.
+    if (filePath.startsWith(join(uiDir, 'screens'))) {
+      res.setHeader('Cache-Control', 'public, max-age=3600');
+    }
+  }
+}));
 app.get('/', (req, res) => sendIndex(res));
 
 // Páginas comerciales: URLs limpias sin extensión. Se sirven antes del catch-all.

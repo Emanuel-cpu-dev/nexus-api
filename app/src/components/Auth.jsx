@@ -21,11 +21,11 @@ const FEATURES = [
 ];
 
 const SHOTS = [
-  { src: '/screens/chats.jpg', label: 'Mensajes', alt: 'Vista de ejemplo de conversaciones de Heph en el celular' },
-  { src: '/screens/inicio.jpg', label: 'Inicio', alt: 'Vista de ejemplo del inicio de Heph con publicaciones y amigos' },
-  { src: '/screens/historias.jpg', label: 'Historias y noticias', alt: 'Vista de ejemplo de historias y noticias de Heph' },
-  { src: '/screens/horoscopo.jpg', label: 'Horóscopo', alt: 'Vista de ejemplo del horóscopo de Heph en el celular' },
-  { src: '/screens/ubicacion.jpg', label: 'Ubicación', alt: 'Vista de ejemplo de ubicación compartida en Heph' }
+  { src: '/screens/ejemplo-chats.jpg', label: 'Mensajes', alt: 'Vista de ejemplo de conversaciones de Heph en el celular' },
+  { src: '/screens/ejemplo-inicio.jpg', label: 'Inicio', alt: 'Vista de ejemplo del inicio de Heph con publicaciones y amigos' },
+  { src: '/screens/ejemplo-historias.jpg', label: 'Historias y noticias', alt: 'Vista de ejemplo de historias y noticias de Heph' },
+  { src: '/screens/ejemplo-horoscopo.jpg', label: 'Horóscopo', alt: 'Vista de ejemplo del horóscopo de Heph en el celular' },
+  { src: '/screens/ejemplo-ubicacion.jpg', label: 'Ubicación', alt: 'Vista de ejemplo de ubicación compartida en Heph' }
 ];
 
 const NODES = [
@@ -286,7 +286,7 @@ export default function Auth({ onAuthenticated }) {
 
         <section className="lp-shot reveal" aria-label="Heph en la computadora">
           <div className="lp-shot-bar"><i /><i /><i /><span>heph · escritorio</span></div>
-          <img src="/screens/heph-pc.jpg" alt="Vista de ejemplo de Heph en la computadora: menú, mensajes directos y publicaciones" loading="lazy" />
+          <img src="/screens/ejemplo-pc.jpg" alt="Vista de ejemplo de Heph en la computadora: menú, mensajes directos y publicaciones" loading="lazy" />
           <p className="lp-shot-cap">La misma cuenta en la PC: menú, mensajes, avisos, noticias y comunidades. Usuarios y textos de ejemplo.</p>
         </section>
 
