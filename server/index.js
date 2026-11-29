@@ -91,6 +91,20 @@ function sendIndex(res) {
 app.use(express.static(uiDir, { index: false, maxAge: '1y', immutable: true }));
 app.get('/', (req, res) => sendIndex(res));
 
+// Páginas comerciales: URLs limpias sin extensión. Se sirven antes del catch-all.
+const landingFiles = {
+  '/descargar': 'descargar.html',
+  '/empresas': 'empresas.html',
+  '/escuelas': 'escuelas.html',
+  '/enterprise': 'enterprise.html'
+};
+for (const [path, file] of Object.entries(landingFiles)) {
+  app.get(path, (req, res) => {
+    res.setHeader('Cache-Control', 'no-store, max-age=0, must-revalidate');
+    return res.sendFile(join(uiDir, file));
+  });
+}
+
 // APK de Android: se sirve con el MIME correcto para que el celular la descargue
 // como aplicación y no como un archivo sin tipo desde WhatsApp.
 app.get(['/Nexus.apk', '/apk'], (req, res) => {

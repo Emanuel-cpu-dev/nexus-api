@@ -1,5 +1,5 @@
 {
-  "generado": "28/11/2026 21:11:16",
+  "generado": "28/11/2026 21:13:05",
   "inicio_declarado": "26/11/2026 18:02 (hora local)",
   "inicio_sistema": "26/11/2026 18:02:04",
   "titular": {
@@ -43,15 +43,20 @@
       "Nexus: backend REST+Socket.IO+SQLite, cliente Electron/React y Blueprint de Render"
     ],
     "commit_actual": [
-      "28/11/2026 20:03",
-      "0bb514c",
-      "DeclaraciÃ³n de autorÃ­a en PDF y guÃ­a para publicar en Play Store"
+      "28/11/2026 21:11",
+      "69fd2ee",
+      "Marketing, precios USD 5/Enterprise y panel de mÃ©tricas del titular"
     ],
-    "total_commits": 63,
+    "total_commits": 64,
     "apk_sha256": "374404D4111032108DBD73BF529264B62C0A0816B5E501B7A55623EE7386CE5F",
     "certificado_firma_sha256": "af72fbcb79dededb3e948ddd2d3d64b2a2daa45458ad63b1ddb0c14943162824"
   },
   "commits": [
+    [
+      "28/11/2026 21:11",
+      "69fd2ee",
+      "Marketing, precios USD 5/Enterprise y panel de mÃ©tricas del titular"
+    ],
     [
       "28/11/2026 20:03",
       "0bb514c",
