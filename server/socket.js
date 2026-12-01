@@ -27,6 +27,7 @@ import {
 } from './db.js';
 import { addSocket, removeSocket, onlineUsers, isOnline, getStatus, setStatus } from './presence.js';
 import { addInvite, removeInvite } from './pending.js';
+import { createBoardStore } from './redis.js';
 
 const MAX_CALL_PARTICIPANTS = 5;
 const UPDATE_REMINDER_MS = Number(process.env.UPDATE_REMINDER_MS) || 60 * 1000;
@@ -34,8 +35,25 @@ const UPDATE_REMINDER_MS = Number(process.env.UPDATE_REMINDER_MS) || 60 * 1000;
 // ni un bucle infinito: solo existe la última publicada.
 const UPDATE_MAX_REMINDERS = Number(process.env.UPDATE_MAX_REMINDERS) || 2;
 
-export function setupSocket(io, release = {}) {
+export function setupSocket(io, release = {}, redis = { enabled: false }) {
   const calls = new Map();
+  const boardStore = createBoardStore(redis);
+  const boardSaveTimers = new Map();
+
+  function scheduleBoardSave(callId, board) {
+    if (!boardStore.enabled) return;
+    clearTimeout(boardSaveTimers.get(callId));
+    boardSaveTimers.set(callId, setTimeout(() => {
+      boardSaveTimers.delete(callId);
+      boardStore.save(callId, board).catch(() => {});
+    }, 700));
+  }
+
+  function clearBoardSave(callId, remove = false) {
+    clearTimeout(boardSaveTimers.get(callId));
+    boardSaveTimers.delete(callId);
+    if (remove) boardStore.remove(callId).catch(() => {});
+  }
   // userId -> última versión que ya recibió el aviso.
   const updateNoticeSent = new Map();
   const updateState = new Map();
@@ -119,6 +137,8 @@ export function setupSocket(io, release = {}) {
     removeInvite(callId);
     const call = calls.get(callId);
     if (!call) return;
+    // La pizarra se borra al terminar la llamada, también en Redis.
+    clearBoardSave(callId, true);
     const ended = { callId, by: by || null, cancelled: true };
     io.to(`call:${callId}`).emit('call:ended', ended);
     // También avisamos sala por sala: así deja de sonar incluso en un celular
@@ -485,13 +505,66 @@ export function setupSocket(io, release = {}) {
       });
     });
 
-    // Pizarra colaborativa. Los trazos van por señalización ( Socket.IO ), no por
-    // WebRTC, para que funcione también en el WebView de Android.
+    // Pizarra colaborativa: trazos, notas, textos, fotos, formas y columnas de
+    // retrospectiva. Todo viaja por Socket.IO para funcionar también en Android.
+    const MAX_STROKES = 500;
+    const MAX_POINTS = 2000;
+    const MAX_ELEMENTS = 300;
+    const MAX_IMAGE_CHARS = 4 * 1024 * 1024;
+    const MAX_BOARD_BYTES = 12 * 1024 * 1024;
+    const MAX_TEXT = 2000;
+    const MAX_TITLE = 120;
+    const ELEMENT_TYPES = new Set(['note', 'text', 'image', 'rect', 'circle', 'frame']);
+
+    function clampNumber(value, min, max, fallback) {
+      const number = Number(value);
+      if (!Number.isFinite(number)) return fallback;
+      return Math.min(max, Math.max(min, number));
+    }
+
+    function cleanColor(value, fallback) {
+      return /^#[0-9a-fA-F]{6}$/.test(String(value || '')) ? String(value) : fallback;
+    }
+
+    function imageChars(board) {
+      return (board?.elements || []).reduce(
+        (total, element) => total + (element?.type === 'image' ? String(element.src || '').length : 0),
+        0
+      );
+    }
+
+    function boardOf(call) {
+      if (!call.board || Array.isArray(call.board)) {
+        call.board = {
+          strokes: Array.isArray(call.board) ? call.board : [],
+          elements: []
+        };
+      }
+      call.board.strokes = Array.isArray(call.board.strokes) ? call.board.strokes : [];
+      call.board.elements = Array.isArray(call.board.elements) ? call.board.elements : [];
+      return call.board;
+    }
+
     function whiteboardCall(callId) {
       const call = calls.get(callId);
       if (!call || !call.accepted.has(myId)) return null;
-      call.whiteboard = call.whiteboard || [];
+      boardOf(call);
       return call;
+    }
+
+    async function ensureBoard(call) {
+      const board = boardOf(call);
+      if (!boardStore.enabled) return board;
+      if (!call.boardLoading) {
+        call.boardLoading = (async () => {
+          const saved = await boardStore.load(call.id);
+          if (!saved) return;
+          if (Array.isArray(saved.strokes)) board.strokes = saved.strokes.slice(-MAX_STROKES);
+          if (Array.isArray(saved.elements)) board.elements = saved.elements.slice(-MAX_ELEMENTS);
+        })().catch(() => {});
+      }
+      await call.boardLoading;
+      return board;
     }
 
     function cleanStroke(stroke) {
@@ -511,7 +584,7 @@ export function setupSocket(io, release = {}) {
     function cleanPoints(points, stroke) {
       if (!Array.isArray(points) || !stroke) return [];
       const room = stroke.points.length;
-      return points.slice(0, 2000 - room).map((point) => ({
+      return points.slice(0, Math.max(0, MAX_POINTS - room)).map((point) => ({
         x: Number(point?.x),
         y: Number(point?.y)
       })).filter((point) => Number.isFinite(point.x) && Number.isFinite(point.y))
@@ -521,30 +594,94 @@ export function setupSocket(io, release = {}) {
         }));
     }
 
-    socket.on('whiteboard:sync', (payload) => {
+    function cleanElement(input, board) {
+      const type = ELEMENT_TYPES.has(input?.type) ? input.type : null;
+      if (!type) return null;
+      const w = clampNumber(input?.w, 0.04, 1, 0.16);
+      const h = clampNumber(input?.h, 0.04, 1, 0.12);
+      const element = {
+        id: String(input?.id || uid()).slice(0, 80),
+        type,
+        x: clampNumber(input?.x, 0, Math.max(0, 1 - w), 0),
+        y: clampNumber(input?.y, 0, Math.max(0, 1 - h), 0),
+        w,
+        h,
+        text: String(input?.text || '').slice(0, MAX_TEXT),
+        title: String(input?.title || '').slice(0, MAX_TITLE),
+        color: cleanColor(
+          input?.color,
+          type === 'note' ? '#fef08a' : type === 'text' ? '#111827' : type === 'frame' ? '#64748b' : '#3b82f6'
+        ),
+        fontSize: clampNumber(input?.fontSize, 10, 80, 18),
+        rotation: clampNumber(input?.rotation, -180, 180, 0),
+        from: myId,
+        createdAt: now()
+      };
+      if (type === 'image') {
+        const src = String(input?.src || '');
+        // Solo imágenes rasterizadas en data URL. Nada de SVG ni URLs externas.
+        if (!/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(src)) return null;
+        if (src.length > MAX_IMAGE_CHARS) return null;
+        if (imageChars(board) + src.length > MAX_BOARD_BYTES) return null;
+        element.src = src;
+      }
+      return element;
+    }
+
+    function cleanElementPatch(element, patch) {
+      if (!element || !patch || typeof patch !== 'object') return null;
+      const next = {};
+      if (patch.x !== undefined) next.x = clampNumber(patch.x, 0, 1, element.x);
+      if (patch.y !== undefined) next.y = clampNumber(patch.y, 0, 1, element.y);
+      if (patch.w !== undefined) next.w = clampNumber(patch.w, 0.04, 1, element.w);
+      if (patch.h !== undefined) next.h = clampNumber(patch.h, 0.04, 1, element.h);
+      if (patch.text !== undefined) next.text = String(patch.text || '').slice(0, MAX_TEXT);
+      if (patch.title !== undefined) next.title = String(patch.title || '').slice(0, MAX_TITLE);
+      if (patch.color !== undefined) next.color = cleanColor(patch.color, element.color);
+      if (patch.fontSize !== undefined) next.fontSize = clampNumber(patch.fontSize, 10, 80, element.fontSize);
+      if (patch.rotation !== undefined) next.rotation = clampNumber(patch.rotation, -180, 180, element.rotation);
+      if (next.x !== undefined || next.y !== undefined || next.w !== undefined || next.h !== undefined) {
+        const w = next.w ?? element.w;
+        const h = next.h ?? element.h;
+        next.x = Math.min(next.x ?? element.x, Math.max(0, 1 - w));
+        next.y = Math.min(next.y ?? element.y, Math.max(0, 1 - h));
+      }
+      return Object.keys(next).length ? next : null;
+    }
+
+    function boardState(call, board) {
+      return { callId: call.id, strokes: board.strokes, elements: board.elements };
+    }
+
+    socket.on('whiteboard:sync', async (payload) => {
       const call = whiteboardCall(payload?.callId);
       if (!call) return;
-      socket.emit('whiteboard:state', { callId: call.id, strokes: call.whiteboard });
+      const board = await ensureBoard(call);
+      socket.emit('whiteboard:state', boardState(call, board));
     });
 
-    socket.on('whiteboard:stroke:start', (payload) => {
+    socket.on('whiteboard:stroke:start', async (payload) => {
       const call = whiteboardCall(payload?.callId);
-      if (!call || call.whiteboard.length >= 500) return;
+      if (!call) return;
+      const board = await ensureBoard(call);
+      if (board.strokes.length >= MAX_STROKES) return;
       const stroke = cleanStroke(payload?.stroke);
-      const first = cleanPoints([payload?.stroke?.point], stroke);
-      stroke.points = first;
-      call.whiteboard.push(stroke);
+      stroke.points = cleanPoints([payload?.stroke?.point], stroke);
+      board.strokes.push(stroke);
+      scheduleBoardSave(call.id, board);
       socket.to(`call:${call.id}`).emit('whiteboard:stroke:start', { callId: call.id, stroke });
     });
 
     socket.on('whiteboard:stroke:points', (payload) => {
       const call = whiteboardCall(payload?.callId);
       if (!call) return;
-      const stroke = call.whiteboard.find((item) => item.id === payload?.id && item.from === myId);
+      const board = boardOf(call);
+      const stroke = board.strokes.find((item) => item.id === payload?.id && item.from === myId);
       if (!stroke) return;
       const points = cleanPoints(payload?.points, stroke);
       if (!points.length) return;
       stroke.points.push(...points);
+      scheduleBoardSave(call.id, board);
       socket.to(`call:${call.id}`).emit('whiteboard:stroke:points', {
         callId: call.id, id: stroke.id, points
       });
@@ -553,20 +690,72 @@ export function setupSocket(io, release = {}) {
     socket.on('whiteboard:undo', (payload) => {
       const call = whiteboardCall(payload?.callId);
       if (!call) return;
-      for (let index = call.whiteboard.length - 1; index >= 0; index -= 1) {
-        if (call.whiteboard[index].from === myId) {
-          call.whiteboard.splice(index, 1);
+      const board = boardOf(call);
+      for (let index = board.strokes.length - 1; index >= 0; index -= 1) {
+        if (board.strokes[index].from === myId) {
+          board.strokes.splice(index, 1);
           break;
         }
       }
-      io.to(`call:${call.id}`).emit('whiteboard:state', { callId: call.id, strokes: call.whiteboard });
+      scheduleBoardSave(call.id, board);
+      io.to(`call:${call.id}`).emit('whiteboard:state', boardState(call, board));
     });
 
     socket.on('whiteboard:clear', (payload) => {
       const call = whiteboardCall(payload?.callId);
       if (!call) return;
-      call.whiteboard = [];
-      io.to(`call:${call.id}`).emit('whiteboard:state', { callId: call.id, strokes: [] });
+      const board = boardOf(call);
+      board.strokes = [];
+      board.elements = [];
+      scheduleBoardSave(call.id, board);
+      io.to(`call:${call.id}`).emit('whiteboard:state', boardState(call, board));
+    });
+
+    socket.on('whiteboard:element:add', async (payload, callback) => {
+      const reply = (body) => { if (typeof callback === 'function') callback(body); };
+      const call = whiteboardCall(payload?.callId);
+      if (!call) return reply({ error: 'La llamada ya terminó.' });
+      const board = await ensureBoard(call);
+      if (board.elements.length >= MAX_ELEMENTS) {
+        return reply({ error: 'La pizarra llegó al máximo de elementos.' });
+      }
+      const element = cleanElement(payload?.element, board);
+      if (!element) {
+        return reply({ error: 'El elemento no es válido o la imagen es demasiado grande.' });
+      }
+      board.elements.push(element);
+      scheduleBoardSave(call.id, board);
+      socket.to(`call:${call.id}`).emit('whiteboard:element:add', {
+        callId: call.id, element
+      });
+      return reply({ ok: true, element });
+    });
+
+    socket.on('whiteboard:element:update', async (payload) => {
+      const call = whiteboardCall(payload?.callId);
+      if (!call) return;
+      const board = await ensureBoard(call);
+      const element = board.elements.find((item) => item.id === payload?.id);
+      const patch = cleanElementPatch(element, payload?.patch);
+      if (!element || !patch) return;
+      Object.assign(element, patch);
+      scheduleBoardSave(call.id, board);
+      socket.to(`call:${call.id}`).emit('whiteboard:element:update', {
+        callId: call.id, id: element.id, patch
+      });
+    });
+
+    socket.on('whiteboard:element:remove', async (payload) => {
+      const call = whiteboardCall(payload?.callId);
+      if (!call) return;
+      const board = await ensureBoard(call);
+      const index = board.elements.findIndex((item) => item.id === payload?.id);
+      if (index < 0) return;
+      const [removed] = board.elements.splice(index, 1);
+      scheduleBoardSave(call.id, board);
+      socket.to(`call:${call.id}`).emit('whiteboard:element:remove', {
+        callId: call.id, id: removed.id
+      });
     });
 
     // Un participante que terminó de abrir cámara/micrófono pide renegociar:

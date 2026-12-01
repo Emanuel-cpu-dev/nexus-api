@@ -22,6 +22,18 @@ Variables de entorno configuradas en Render:
 | `DATA_DIR` | `./data` |
 | `BACKUP_KEY` | (secreto local, no se muestra) |
 | `OWNER_USERNAME` | `emaggi22` |
+| `REDIS_URL` | (opcional; ver abajo) |
+
+## Redis para la pizarra (opcional)
+
+La app funciona sin Redis usando memoria. Para que la pizarra de una llamada sobreviva a un reinicio del servicio y para que Socket.IO pueda sincronizar varias instancias:
+
+1. En Render, **New → Key Value** (Redis-compatible).
+2. Copiar la **Internal Redis URL** del servicio creado.
+3. En el Web Service `nexus-api` → **Environment** → agregar `REDIS_URL` con esa URL (`rediss://...` si Render la entrega así).
+4. Guardar y redeployar con **Manual Deploy → Deploy latest commit**.
+
+La pizarra se guarda con vencimiento de 24 h y se borra cuando termina la llamada. Si `REDIS_URL` falta o el servidor no responde al arrancar, Heph sigue con el estado en memoria y el resto de la app no se ve afectado.
 
 ## Verificación funcional realizada
 

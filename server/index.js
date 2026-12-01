@@ -6,8 +6,10 @@ import { join, resolve } from 'node:path';
 import { createServer } from 'node:http';
 import { createHash } from 'node:crypto';
 import { Server } from 'socket.io';
+import { createAdapter } from '@socket.io/redis-adapter';
 import { createRoutes } from './routes.js';
 import { setupSocket } from './socket.js';
+import { connectRedis } from './redis.js';
 import { db, now, blobBuffer, fileDataByFilename, migrateUploadsFromDisk } from './db.js';
 
 const app = express();
@@ -443,12 +445,17 @@ app.get('/api/backup', (req, res) => {
 });
 
 const httpServer = createServer(app);
+// Redis es opcional: sin REDIS_URL no se conecta nada y todo sigue en memoria.
+const redis = await connectRedis();
 const io = new Server(httpServer, {
-  cors: { origin: '*', methods: ['GET', 'POST'] }
+  cors: { origin: '*', methods: ['GET', 'POST'] },
+  // Las fotos de la pizarra viajan como data URL comprimida desde el cliente.
+  maxHttpBufferSize: 12 * 1024 * 1024
 });
+if (redis.enabled) io.adapter(createAdapter(redis.pubClient, redis.subClient));
 
 app.use('/api', createRoutes(io));
-setupSocket(io, readRelease());
+setupSocket(io, readRelease(), redis);
 
 app.get('*', (req, res) => sendIndex(res));
 

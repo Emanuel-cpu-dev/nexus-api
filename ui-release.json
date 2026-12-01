@@ -1,5 +1,5 @@
 {
-  "uiCode": 40,
-  "uiVersion": "1.39",
-  "notes": "Versión 1.39: videollamadas rediseñadas estilo Meet/Discord. Elegí pantalla completa, ventana o aplicación al compartir, con chat, personas, pizarra y estados de micrófono y cámara."
+  "uiCode": 41,
+  "uiVersion": "1.40",
+  "notes": "Versión 1.40: pizarra de reuniones con notas, textos, formas y fotos. Mové, redimensioná y editá cada elemento, armá columnas de retrospectiva y descargá el tablero en PNG. Redis guarda la pizarra si el servidor se reinicia durante la llamada."
 }
