@@ -1,7 +1,7 @@
 import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
-import { existsSync, mkdirSync, readFileSync, unlinkSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, statSync, unlinkSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { createServer } from 'node:http';
 import { createHash } from 'node:crypto';
@@ -53,6 +53,138 @@ function logEvent(kind, req, detail = '') {
 app.use(cors({ origin: '*' }));
 app.use(express.json({ limit: '2mb' }));
 
+// ── Ancho de banda ──────────────────────────────────────────────────────────
+// Cuántos bytes salen realmente por respuesta, agregado por día, por tipo y por
+// ruta. No guarda IP, usuario ni contenido: solo día, ruta, bytes y cantidad.
+// Sirve para saber QUÉ consume los GB que factura el hosting.
+db.exec(`
+  CREATE TABLE IF NOT EXISTS bandwidth_daily (
+    day TEXT NOT NULL,
+    bucket TEXT NOT NULL,
+    bytes INTEGER NOT NULL DEFAULT 0,
+    requests INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (day, bucket)
+  );
+  CREATE TABLE IF NOT EXISTS bandwidth_paths (
+    day TEXT NOT NULL,
+    path TEXT NOT NULL,
+    bytes INTEGER NOT NULL DEFAULT 0,
+    requests INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (day, path)
+  );
+  CREATE INDEX IF NOT EXISTS idx_bw_daily_day ON bandwidth_daily(day);
+`);
+
+function bandwidthBucket(pathname) {
+  const p = String(pathname || '/').toLowerCase();
+  if (p === '/nexus.apk' || p === '/apk') return 'apk';
+  if (p.startsWith('/uploads/')) return 'archivos';
+  if (p.startsWith('/api/analytics')) return 'panel';
+  if (p.startsWith('/api/')) return 'api';
+  if (p.startsWith('/assets/') || p.startsWith('/screens/')) return 'interfaz';
+  if (/\.(?:js|mjs|css|map|woff2?|ttf|otf|png|jpe?g|webp|avif|gif|svg|ico)$/.test(p)) return 'interfaz';
+  if (/\.(?:mp3|mp4|webm|m4a|wav|ogg|mov)$/.test(p)) return 'multimedia';
+  if (p === '/' || p.endsWith('.html')) return 'paginas';
+  if (['/descargar', '/empresas', '/escuelas', '/enterprise'].includes(p)) return 'paginas';
+  return 'otros';
+}
+
+const bwDays = new Map();
+const bwPaths = new Map();
+let bwLastPrune = 0;
+
+function bwRecord(pathname, bytes) {
+  if (!(bytes > 0)) return;
+  const day = new Date().toISOString().slice(0, 10);
+  const bucket = bandwidthBucket(pathname);
+  const dk = `${day}\u0000${bucket}`;
+  const dv = bwDays.get(dk) || { bytes: 0, requests: 0 };
+  dv.bytes += bytes;
+  dv.requests += 1;
+  bwDays.set(dk, dv);
+
+  const cleanPath = String(pathname || '/').slice(0, 120);
+  if (cleanPath !== '/api/analytics') {
+    const pk = `${day}\u0000${cleanPath}`;
+    const pv = bwPaths.get(pk) || { bytes: 0, requests: 0 };
+    pv.bytes += bytes;
+    pv.requests += 1;
+    bwPaths.set(pk, pv);
+  }
+}
+
+const bwUpsertDaily = db.prepare(`
+  INSERT INTO bandwidth_daily (day, bucket, bytes, requests) VALUES (?, ?, ?, ?)
+  ON CONFLICT(day, bucket) DO UPDATE SET bytes = bytes + excluded.bytes, requests = requests + excluded.requests
+`);
+const bwUpsertPath = db.prepare(`
+  INSERT INTO bandwidth_paths (day, path, bytes, requests) VALUES (?, ?, ?, ?)
+  ON CONFLICT(day, path) DO UPDATE SET bytes = bytes + excluded.bytes, requests = requests + excluded.requests
+`);
+
+// Se acumula en memoria y se vuelca cada 20 s para no escribir en disco por request.
+function flushBandwidth() {
+  if (!bwDays.size && !bwPaths.size) return;
+  try {
+    db.exec('BEGIN');
+    for (const [k, v] of bwDays) {
+      const [day, bucket] = k.split('\u0000');
+      bwUpsertDaily.run(day, bucket, v.bytes, v.requests);
+    }
+    for (const [k, v] of bwPaths) {
+      const [day, path] = k.split('\u0000');
+      bwUpsertPath.run(day, path, v.bytes, v.requests);
+    }
+    db.exec('COMMIT');
+    bwDays.clear();
+    bwPaths.clear();
+  } catch {
+    try { db.exec('ROLLBACK'); bwDays.clear(); bwPaths.clear(); } catch { /* nada */ }
+  }
+  if (Date.now() - bwLastPrune > 3600000) {
+    bwLastPrune = Date.now();
+    const cutoff = new Date(Date.now() - 400 * 86400000).toISOString().slice(0, 10);
+    try {
+      db.prepare('DELETE FROM bandwidth_daily WHERE day < ?').run(cutoff);
+      db.prepare('DELETE FROM bandwidth_paths WHERE day < ?').run(cutoff);
+    } catch { /* nada */ }
+  }
+}
+setInterval(flushBandwidth, 20000).unref();
+process.on('exit', flushBandwidth);
+
+function bwChunkSize(chunk) {
+  if (!chunk) return 0;
+  if (typeof chunk === 'string') return Buffer.byteLength(chunk);
+  if (Buffer.isBuffer(chunk)) return chunk.length;
+  if (chunk instanceof Uint8Array) return chunk.byteLength;
+  return 0;
+}
+
+app.use((req, res, next) => {
+  const pathname = String(req.path || '/');
+  let bytes = 0;
+  let done = false;
+  const write = res.write.bind(res);
+  const end = res.end.bind(res);
+  res.write = function (chunk, ...rest) {
+    bytes += bwChunkSize(chunk);
+    return write(chunk, ...rest);
+  };
+  res.end = function (chunk, ...rest) {
+    if (typeof chunk !== 'function') bytes += bwChunkSize(chunk);
+    return end(chunk, ...rest);
+  };
+  const finish = () => {
+    if (done) return;
+    done = true;
+    bwRecord(pathname, bytes);
+  };
+  res.once('finish', finish);
+  res.once('close', finish);
+  next();
+});
+
 // Cada visita a una página comercial se cuenta antes de servir el archivo estático.
 const landingPages = new Set(['/descargar', '/empresas', '/escuelas', '/enterprise', '/analytics.html']);
 app.use((req, _res, next) => {
@@ -60,7 +192,7 @@ app.use((req, _res, next) => {
   next();
 });
 
-// Botones de interés: rpc = "quiero ser Fundador por USD 5", etc.
+// Botones de interés: apoyo, descarga, contacto, etc.
 const trackedClicks = new Set(['pro_click', 'play_click', 'apk_click', 'empresa_click', 'escuela_click', 'enterprise_click', 'contacto_click']);
 app.post('/api/track', (req, res) => {
   const event = String(req.body?.event || '');
@@ -93,8 +225,11 @@ app.use(express.static(uiDir, {
   maxAge: '1y',
   immutable: true,
   setHeaders(res, filePath) {
-    // Las vistas de ejemplo se reemplazan en cada rediseño: no deben quedar un año en caché.
-    if (filePath.startsWith(join(uiDir, 'screens'))) {
+    // El HTML (panel, landings) cambia seguido: nunca debe quedar cacheado un año.
+    if (/\.html?$/i.test(filePath)) {
+      res.setHeader('Cache-Control', 'no-store, max-age=0, must-revalidate');
+    } else if (filePath.startsWith(join(uiDir, 'screens'))) {
+      // Las vistas de ejemplo se reemplazan en cada rediseño: no deben quedar un año en caché.
       res.setHeader('Cache-Control', 'public, max-age=3600');
     }
   }
@@ -176,6 +311,75 @@ function readUiRelease() {
 
 app.get('/api/ui-version', (req, res) => res.json(readUiRelease()));
 
+// Serie de ancho de banda: hoy, 7 días, 30 días, total, por semana y por mes.
+function bwSnapshot(days) {
+  flushBandwidth();
+  const rows = db.prepare('SELECT day, SUM(bytes) bytes, SUM(requests) requests FROM bandwidth_daily GROUP BY day ORDER BY day').all();
+  const byDayMap = new Map(rows.map((r) => [r.day, { bytes: Number(r.bytes) || 0, requests: Number(r.requests) || 0 }]));
+  const today = new Date();
+  const iso = (d) => d.toISOString().slice(0, 10);
+  const dayMs = 86400000;
+
+  const series = [];
+  for (let i = days - 1; i >= 0; i -= 1) {
+    const day = iso(new Date(today.getTime() - i * dayMs));
+    const row = byDayMap.get(day) || { bytes: 0, requests: 0 };
+    series.push({ day, bytes: row.bytes, requests: row.requests });
+  }
+
+  const sum = (list) => list.reduce((acc, x) => ({ bytes: acc.bytes + x.bytes, requests: acc.requests + x.requests }), { bytes: 0, requests: 0 });
+  const last = (n) => [...byDayMap.entries()].slice(-n).map(([day, v]) => ({ day, ...v }));
+  const empty = { bytes: 0, requests: 0 };
+
+  const weekKey = (day) => {
+    const d = new Date(`${day}T00:00:00Z`);
+    const dow = (d.getUTCDay() + 6) % 7;
+    d.setUTCDate(d.getUTCDate() - dow);
+    return iso(d);
+  };
+  const bucketBy = (keyFn) => {
+    const map = new Map();
+    for (const [day, v] of byDayMap) {
+      const k = keyFn(day);
+      const cur = map.get(k) || { key: k, bytes: 0, requests: 0 };
+      cur.bytes += v.bytes;
+      cur.requests += v.requests;
+      map.set(k, cur);
+    }
+    return [...map.values()].sort((a, b) => (a.key < b.key ? -1 : 1));
+  };
+
+  const sinceDay = iso(new Date(today.getTime() - days * dayMs));
+  const byBucket = db.prepare(`
+    SELECT bucket, SUM(bytes) bytes, SUM(requests) requests
+    FROM bandwidth_daily WHERE day >= ? GROUP BY bucket ORDER BY bytes DESC
+  `).all(sinceDay).map((r) => ({ bucket: r.bucket, bytes: Number(r.bytes) || 0, requests: Number(r.requests) || 0 }));
+  const byPath = db.prepare(`
+    SELECT path, SUM(bytes) bytes, SUM(requests) requests
+    FROM bandwidth_paths WHERE day >= ? GROUP BY path ORDER BY bytes DESC LIMIT 15
+  `).all(sinceDay).map((r) => ({ path: r.path, bytes: Number(r.bytes) || 0, requests: Number(r.requests) || 0 }));
+
+  const apkFile = resolve(process.env.APK_PATH || './Nexus.apk');
+  let apkBytes = 0;
+  try { apkBytes = existsSync(apkFile) ? statSync(apkFile).size : 0; } catch { apkBytes = 0; }
+
+  return {
+    measuredSince: rows.length ? rows[0].day : '',
+    apkBytes,
+    daily: series,
+    totals: {
+      today: byDayMap.get(iso(today)) || empty,
+      last7: sum(last(7)),
+      last30: sum(last(30)),
+      all: sum(rows.map((r) => ({ bytes: Number(r.bytes) || 0, requests: Number(r.requests) || 0 })))
+    },
+    byWeek: bucketBy(weekKey).slice(-12),
+    byMonth: bucketBy((day) => day.slice(0, 7)).slice(-12),
+    byBucket,
+    byPath
+  };
+}
+
 // Panel privado del titular: métricas agregadas para decidir cuándo publicar en Play.
 app.get('/api/analytics', (req, res) => {
   const key = process.env.ANALYTICS_KEY;
@@ -214,6 +418,7 @@ app.get('/api/analytics', (req, res) => {
       messagesInPeriod: one('SELECT COUNT(*) n FROM messages WHERE created_at>=?', since),
       loginsInPeriod: one('SELECT COUNT(*) n FROM tokens WHERE created_at>=?', since)
     },
+    bandwidth: bwSnapshot(days),
     recent: db.prepare("SELECT kind, detail, country, lang, ip_hash, created_at FROM metrics_events ORDER BY id DESC LIMIT 25").all()
   });
 });

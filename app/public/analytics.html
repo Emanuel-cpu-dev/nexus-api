@@ -11,14 +11,37 @@
     h1{font-size:20px;margin:0}main{max-width:1100px;margin:auto;padding:24px 20px 60px}
     input,select{background:#171923;color:#fff;border:1px solid #2a2d3a;border-radius:10px;padding:10px 12px}
     button{background:#8b5cf6;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-weight:700;cursor:pointer}
+    button.ghost{background:#242736;color:#c4b5fd;font-weight:600;padding:7px 11px;font-size:12px}
     .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:18px 0}
     .card{background:#171923;border:1px solid #2a2d3a;border-radius:14px;padding:16px}
-    .card b{display:block;font-size:28px;color:#c4b5fd}.card span{color:#a9adbd;font-size:13px}
-    h2{font-size:17px;margin:28px 0 10px}table{width:100%;border-collapse:collapse;background:#171923;border-radius:12px;overflow:hidden}
+    .card b{display:block;font-size:26px;color:#c4b5fd}.card span{color:#a9adbd;font-size:13px}
+    h2{font-size:17px;margin:30px 0 10px}table{width:100%;border-collapse:collapse;background:#171923;border-radius:12px;overflow:hidden}
     th,td{text-align:left;padding:9px 11px;border-bottom:1px solid #2a2d3a;font-size:13px}th{color:#a9adbd}
     .bar{height:9px;background:#8b5cf6;border-radius:6px;min-width:2px}
     .error{background:#450a0a;border:1px solid #991b1b;padding:12px;border-radius:10px;margin:14px 0}
+    .warn{background:#422006;border:1px solid #a16207;padding:12px;border-radius:10px;margin:14px 0;font-size:13px}
     a{color:#c4b5fd}.muted{color:#6b7280;font-size:12px}
+    .chart{margin:8px 0 4px}
+    .cols{display:flex;align-items:flex-end;gap:2px;height:var(--h,170px);border-bottom:1px solid #2a2d3a;padding-top:6px}
+    .col{flex:1;display:flex;align-items:flex-end;height:100%;min-width:0}
+    .colbar{width:100%;border-radius:3px 3px 0 0;background:linear-gradient(180deg,#a78bfa,#6d28d9);min-height:0;transition:filter .15s}
+    .col:hover .colbar{filter:brightness(1.35)}
+    .axis{display:flex;gap:2px;margin-top:6px}
+    .axis span{flex:1;min-width:0;font-size:10px;color:#6b7280;text-align:center;white-space:nowrap;overflow:hidden}
+    .hbar{display:flex;align-items:center;gap:10px;margin:7px 0;font-size:13px}
+    .hlab{width:210px;flex:0 0 210px;color:#d1d5db;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .htrack{flex:1;background:#171923;border-radius:6px;height:12px;overflow:hidden;border:1px solid #2a2d3a}
+    .hfill{height:100%;background:linear-gradient(90deg,#7c3aed,#a78bfa)}
+    .hbar b{width:82px;text-align:right;color:#c4b5fd;font-weight:600}
+    .hbar .muted{width:70px;text-align:right}
+    .plans input{width:88px;padding:6px 8px;font-size:13px}
+    .plans td{vertical-align:middle}
+    .pill{display:inline-block;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:600}
+    .ok{background:#052e16;color:#4ade80}.bad{background:#450a0a;color:#f87171}.mid{background:#422006;color:#fbbf24}
+    .note{background:#111827;border:1px solid #2a2d3a;border-radius:12px;padding:14px;font-size:13px;color:#a9adbd}
+    .note b{color:#e5e7eb}
+    .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+    @media(max-width:760px){.grid2{grid-template-columns:1fr}.hlab{width:120px;flex:0 0 120px}.hbar b{width:70px}.hbar .muted{display:none}}
   </style>
 </head>
 <body>
@@ -36,50 +59,281 @@
 </main>
 <script>
 const $ = (id) => document.getElementById(id);
+const nf = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 2 });
+const nf0 = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 0 });
 $('key').value = localStorage.getItem('heph_analytics_key') || '';
 
-async function load(){
+const BUCKET_NAMES = {
+  apk: 'APK de Android',
+  interfaz: 'Interfaz web (JS, CSS, imágenes)',
+  paginas: 'Páginas HTML',
+  archivos: 'Archivos subidos (fotos, videos)',
+  api: 'API (JSON)',
+  panel: 'Panel de métricas',
+  multimedia: 'Audio y video',
+  'tiempo-real': 'Tiempo real',
+  otros: 'Otros'
+};
+
+function fmtBytes(n) {
+  n = Number(n) || 0;
+  const u = ['B', 'KB', 'MB', 'GB', 'TB'];
+  let i = 0, v = n;
+  while (v >= 1024 && i < u.length - 1) { v /= 1024; i += 1; }
+  return nf.format(v) + ' ' + u[i];
+}
+const fmtGb = (n) => nf.format((Number(n) || 0) / 1073741824);
+
+function colChart(series, height) {
+  const max = Math.max(1, ...series.map((x) => x.bytes));
+  const step = Math.max(1, Math.ceil(series.length / 10));
+  const cols = series.map((x) => {
+    const h = (x.bytes / max) * 100;
+    return '<div class="col" title="' + x.label + ': ' + fmtBytes(x.bytes) + ' (' + x.requests + ' respuestas)">' +
+      '<div class="colbar" style="height:' + (x.bytes > 0 ? Math.max(h, 1.5) : 0).toFixed(2) + '%"></div></div>';
+  }).join('');
+  const labels = series.map((x, i) => '<span>' + (i % step === 0 || i === series.length - 1 ? x.label : '') + '</span>').join('');
+  return '<div class="chart"><div class="cols" style="--h:' + (height || 170) + 'px">' + cols + '</div><div class="axis">' + labels + '</div></div>';
+}
+
+function hBars(items, labelFn) {
+  if (!items.length) return '<p class="muted">Sin datos medidos todavía.</p>';
+  const max = Math.max(1, ...items.map((x) => x.bytes));
+  return items.map((x) => '<div class="hbar"><span class="hlab" title="' + labelFn(x) + '">' + labelFn(x) + '</span>' +
+    '<div class="htrack"><div class="hfill" style="width:' + (x.bytes / max * 100).toFixed(1) + '%"></div></div>' +
+    '<b>' + fmtBytes(x.bytes) + '</b><span class="muted">' + nf0.format(x.requests) + ' req.</span></div>').join('');
+}
+
+const DEFAULT_PLANS = [
+  { name: 'Render Free', gb: 5, base: 0, extra: 0, note: 'Al pasarse del límite el servicio se suspende: no cobra, pero Heph deja de funcionar.' },
+  { name: 'Render Pro', gb: 25, base: 25, extra: 0.15, note: '25 GB incluidos por mes y el excedente se cobra por GB.' },
+  { name: 'Personalizado', gb: 100, base: 0, extra: 0.15, note: 'Editá los valores con los que te pasen.' }
+];
+function loadPlans() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('heph_render_plans') || 'null');
+    if (Array.isArray(saved) && saved.length === DEFAULT_PLANS.length) return saved;
+  } catch { /* nada */ }
+  return DEFAULT_PLANS.map((p) => ({ ...p }));
+}
+function savePlans(plans) {
+  localStorage.setItem('heph_render_plans', JSON.stringify(plans));
+}
+
+function planRows(plans) {
+  return plans.map((p, i) => '<tr data-plan="' + i + '">' +
+    '<td><input data-field="name" value="' + p.name.replace(/"/g, '&quot;') + '" style="width:130px" /></td>' +
+    '<td><input data-field="gb" type="number" min="0" step="1" value="' + p.gb + '" /></td>' +
+    '<td><input data-field="base" type="number" min="0" step="1" value="' + p.base + '" /></td>' +
+    '<td><input data-field="extra" type="number" min="0" step="0.01" value="' + p.extra + '" /></td>' +
+    '<td class="plan-total">—</td><td class="plan-status">—</td></tr>').join('');
+}
+
+function calcPlans() {
+  const plans = loadPlans();
+  const gb = Math.max(0, Number($('gbmonth').value) || 0);
+  const results = [];
+  document.querySelectorAll('#plantable tbody tr').forEach((tr) => {
+    const i = Number(tr.dataset.plan);
+    const p = plans[i];
+    const over = Math.max(0, gb - p.gb);
+    const total = p.base + over * p.extra;
+    const suspended = p.extra === 0 && over > 0;
+    tr.querySelector('.plan-total').innerHTML = suspended ? '<span class="muted">no aplica</span>' : 'USD ' + nf.format(total);
+    const cell = tr.querySelector('.plan-status');
+    if (suspended) cell.innerHTML = '<span class="pill bad">Se suspende</span>';
+    else if (over > 0) cell.innerHTML = '<span class="pill mid">Excede ' + nf.format(over) + ' GB</span>';
+    else cell.innerHTML = '<span class="pill ok">Entra (' + nf.format(p.gb - gb) + ' GB libres)</span>';
+    results.push({ name: p.name, gb: p.gb, total, suspended, custom: /personaliz|otro/i.test(p.name) });
+  });
+  const reco = $('reco');
+  if (reco) {
+    const usable = results.filter((x) => !x.suspended && !x.custom);
+    if (!usable.length) {
+      reco.innerHTML = '<b>Con ' + nf.format(gb) + ' GB/mes ningún plan cargado alcanza sin suspenderse.</b> Subí los GB incluidos del plan o pasate a uno con excedente pago.';
+    } else {
+      const best = usable.reduce((a, b) => (b.total < a.total ? b : a));
+      const blocked = results.filter((x) => x.suspended).map((x) => x.name);
+      reco.innerHTML = '<b>Con ' + nf.format(gb) + ' GB/mes conviene ' + best.name + ': USD ' + nf.format(best.total) + ' por mes.</b>' +
+        (blocked.length ? ' ' + blocked.join(', ') + ' no sirve para ese consumo.' : '') +
+        ' Es el total más bajo entre los planes que no se suspenden.';
+    }
+  }
+}
+
+function bindPlans() {
+  document.querySelectorAll('#plantable input').forEach((input) => {
+    input.addEventListener('input', () => {
+      const plans = loadPlans();
+      document.querySelectorAll('#plantable tbody tr').forEach((tr) => {
+        const p = plans[Number(tr.dataset.plan)];
+        tr.querySelectorAll('input').forEach((el) => { p[el.dataset.field] = el.dataset.field === 'name' ? el.value : Number(el.value) || 0; });
+      });
+      savePlans(plans);
+      calcPlans();
+    });
+  });
+  calcPlans();
+}
+
+async function load() {
   const key = $('key').value.trim();
-  if(!key){ $('error').innerHTML='<div class="error">Ingresá la clave de analítica.</div>'; return; }
+  if (!key) { $('error').innerHTML = '<div class="error">Ingresá la clave de analítica.</div>'; return; }
   localStorage.setItem('heph_analytics_key', key);
-  $('error').innerHTML='';
-  try{
-    const r = await fetch('/api/analytics?key='+encodeURIComponent(key)+'&days='+$('days').value,{cache:'no-store'});
-    if(!r.ok) throw new Error(r.status===401?'Clave incorrecta':'Error '+r.status);
+  $('error').innerHTML = '';
+  try {
+    const r = await fetch('/api/analytics?key=' + encodeURIComponent(key) + '&days=' + $('days').value, { cache: 'no-store' });
+    if (!r.ok) throw new Error(r.status === 401 ? 'Clave incorrecta' : 'Error ' + r.status);
     const d = await r.json();
-    const card=(v,l)=>`<div class="card"><b>${v}</b><span>${l}</span></div>`;
-    const rows=(arr,cols)=>arr.length?`<table><tr>${cols.map(c=>`<th>${c[1]}</th>`).join('')}</tr>${arr.map(r=>`<tr>${cols.map(c=>`<td>${r[c[0]] ?? '—'}</td>`).join('')}</tr>`).join('')}</table>`:'<p class="muted">Sin datos todavía.</p>';
-    const max=Math.max(1,...d.downloads.byDay.map(x=>x.n));
+    const card = (v, l) => '<div class="card"><b>' + v + '</b><span>' + l + '</span></div>';
+    const rows = (arr, cols) => arr.length
+      ? '<table><tr>' + cols.map((c) => '<th>' + c[1] + '</th>').join('') + '</tr>' + arr.map((r) => '<tr>' + cols.map((c) => '<td>' + (r[c[0]] ?? '—') + '</td>').join('') + '</tr>').join('') + '</table>'
+      : '<p class="muted">Sin datos todavía.</p>';
+    const max = Math.max(1, ...d.downloads.byDay.map((x) => x.n));
+
+    let bandwidthHtml = '';
+    const bw = d.bandwidth;
+    if (!bw) {
+      bandwidthHtml = '<h2>Ancho de banda</h2><div class="warn"><b>El servidor todavía no está actualizado.</b><br>' +
+        'La medición de GB existe en el código nuevo, pero Render sigue corriendo la versión anterior hasta que se despliegue. ' +
+        'Mientras tanto abajo tenés el comparador de planes con el dato que informa Render.</div>';
+    } else {
+      const daysMeasured = bw.measuredSince
+        ? Math.floor((Date.now() - Date.parse(bw.measuredSince + 'T00:00:00Z')) / 86400000) + 1
+        : 0;
+      const totalBytes = bw.totals.all.bytes;
+      const projMonth = daysMeasured > 0
+        ? (daysMeasured >= 30 ? bw.totals.last30.bytes : (totalBytes / daysMeasured) * 30)
+        : 0;
+      const today = bw.totals.today.bytes;
+      const avgDay = daysMeasured > 0 ? totalBytes / daysMeasured : 0;
+
+      const dailySeries = bw.daily.map((x) => ({ label: x.day.slice(5), bytes: x.bytes, requests: x.requests }));
+      const weekSeries = bw.byWeek.map((x) => ({ label: 'sem ' + x.key.slice(5), bytes: x.bytes, requests: x.requests }));
+      const monthSeries = bw.byMonth.map((x) => ({ label: x.key, bytes: x.bytes, requests: x.requests }));
+
+      const bucketItems = bw.byBucket.map((x) => ({ ...x, name: BUCKET_NAMES[x.bucket] || x.bucket }));
+
+      bandwidthHtml = `
+        <h2>Cuánto se gasta de ancho de banda</h2>
+        <div class="cards">
+          ${card(fmtBytes(today), 'Hoy')}
+          ${card(fmtBytes(bw.totals.last7.bytes), 'Últimos 7 días')}
+          ${card(fmtBytes(bw.totals.last30.bytes), 'Últimos 30 días')}
+          ${card(fmtBytes(totalBytes), 'Total medido desde ' + (bw.measuredSince || '—'))}
+          ${card(fmtBytes(avgDay), 'Promedio por día')}
+          ${card(fmtBytes(projMonth), 'Proyección a 30 días')}
+          ${card(fmtBytes(bw.apkBytes), 'Una descarga de APK')}
+          ${card(nf0.format(bw.totals.all.requests), 'Respuestas servidas')}
+        </div>
+
+        <h2>Por día</h2>
+        ${colChart(dailySeries, 170)}
+        <p class="muted">Cada barra es un día. Pasá el mouse para ver el valor exacto.</p>
+
+        <div class="grid2">
+          <div>
+            <h2>Por semana</h2>
+            ${colChart(weekSeries, 140)}
+          </div>
+          <div>
+            <h2>Por mes</h2>
+            ${colChart(monthSeries, 140)}
+          </div>
+        </div>
+
+        <h2>Qué consume el ancho de banda</h2>
+        ${hBars(bucketItems, (x) => x.name)}
+
+        <h2>Rutas que más pesan</h2>
+        ${bw.byPath.length
+          ? '<table><tr><th>Ruta</th><th>Bytes</th><th>GB</th><th>Respuestas</th></tr>' + bw.byPath.map((x) =>
+              '<tr><td>' + x.path + '</td><td>' + fmtBytes(x.bytes) + '</td><td>' + fmtGb(x.bytes) + '</td><td>' + nf0.format(x.requests) + '</td></tr>').join('') + '</table>'
+          : '<p class="muted">Sin datos medidos todavía.</p>'}
+
+        <div class="note">
+          <b>Cómo leer esto.</b> Se mide el peso de cada respuesta que sale del servidor y se agrupa por día.<br>
+          • No incluye videollamadas: WebRTC va directo entre los celulares y no pasa por el servidor.<br>
+          • Tampoco incluye el tráfico de Socket.IO, que se engancha antes que Express; sí incluye el APK, la interfaz, los archivos subidos y la API.<br>
+          • Si el hosting comprime las respuestas, el GB real facturado puede ser algo menor que lo medido acá. El APK y las fotos/videos ya vienen comprimidos, así que ahí el número es exacto.
+        </div>`;
+    }
+
+    const plans = loadPlans();
+    const suggestedGb = bw
+      ? Math.max(0, (bw.totals.all.bytes / Math.max(1, (bw.measuredSince ? Math.floor((Date.now() - Date.parse(bw.measuredSince + 'T00:00:00Z')) / 86400000) + 1 : 1)) * 30) / 1073741824)
+      : 0;
+    const measuredDaysCount = bw && bw.measuredSince
+      ? Math.floor((Date.now() - Date.parse(bw.measuredSince + 'T00:00:00Z')) / 86400000) + 1
+      : 0;
+    // Con menos de una semana de medición todavía no hay base: se arranca con el último dato de Render.
+    const defaultGb = measuredDaysCount >= 7 ? suggestedGb : 20.34;
+    const defaultHint = measuredDaysCount >= 7
+      ? 'Valor inicial: tu promedio medido proyectado a 30 días.'
+      : 'Valor inicial: 20,34 GB, lo último que informó Render. Todavía no hay una semana medida para proyectar.';
+
+    const plansHtml = `
+      <h2>Qué plan de Render conviene</h2>
+      <div class="cards" style="grid-template-columns:1fr">
+        <div class="card">
+          <span>GB del mes a evaluar</span>
+          <input id="gbmonth" type="number" min="0" step="0.01" value="${defaultGb.toFixed(2)}" style="margin-top:8px;width:160px" />
+          <button class="ghost" id="useMeasured" style="margin-left:8px">Usar lo medido (${nf.format(suggestedGb)} GB)</button>
+          <button class="ghost" id="useRender" style="margin-left:6px">Usar 20,34 GB (dato de Render)</button>
+          <p class="muted" style="margin:10px 0 0">${defaultHint} Podés editar los números de cada plan si te pasan otros precios. Se guardan solo en este navegador. La fila Personalizado no entra en la recomendación.</p>
+        </div>
+      </div>
+      <table class="plans" id="plantable">
+        <thead><tr><th>Plan</th><th>GB incluidos</th><th>USD base / mes</th><th>USD por GB extra</th><th>Total estimado</th><th>Estado</th></tr></thead>
+        <tbody>${planRows(plans)}</tbody>
+      </table>
+      <p class="muted">El total es base + excedente. En Free no hay excedente: al pasarse, el servicio se suspende.</p>
+      <div class="note" id="reco" style="margin-top:12px">—</div>`;
+
     $('content').innerHTML = `
-      <h2>Resumen (${d.periodDays} días)</h2>
+      ${bandwidthHtml}
+      ${plansHtml}
+
+      <h2>Resumen general (${d.periodDays} días)</h2>
       <div class="cards">
-        ${card(d.downloads.total,'Descargas de APK')}
-        ${card(d.downloads.uniqueDevices,'Dispositivos únicos')}
-        ${card(d.downloads.inPeriod,'Descargas en el período')}
-        ${card(d.users.total,'Cuentas creadas')}
-        ${card(d.users.newInPeriod,'Cuentas nuevas')}
-        ${card(d.users.dau,'Usuarios activos hoy')}
-        ${card(d.users.wau,'Activos 7 días')}
-        ${card(d.users.mau,'Activos 30 días')}
-        ${card(d.activity.messagesTotal,'Mensajes totales')}
-        ${card(d.interest.proClicks,'Clicks en apoyo USD 5')}
-        ${card(d.interest.playClicks,'Clicks en Google Play')}
-        ${card(d.activity.loginsInPeriod,'Ingresos en el período')}
+        ${card(d.downloads.total, 'Descargas de APK')}
+        ${card(d.downloads.uniqueDevices, 'Dispositivos únicos')}
+        ${card(d.downloads.inPeriod, 'Descargas en el período')}
+        ${card(d.users.total, 'Cuentas creadas')}
+        ${card(d.users.newInPeriod, 'Cuentas nuevas')}
+        ${card(d.users.dau, 'Usuarios activos hoy')}
+        ${card(d.users.wau, 'Activos 7 días')}
+        ${card(d.users.mau, 'Activos 30 días')}
+        ${card(d.activity.messagesTotal, 'Mensajes totales')}
+        ${card(d.interest.proClicks, 'Clicks en apoyo USD 5')}
+        ${card(d.interest.playClicks, 'Clicks en Google Play')}
+        ${card(d.activity.loginsInPeriod, 'Ingresos en el período')}
       </div>
       <h2>Descargas por día</h2>
-      ${d.downloads.byDay.length?d.downloads.byDay.map(x=>`<div style="display:flex;align-items:center;gap:10px;margin:6px 0"><span style="width:92px" class="muted">${x.day}</span><div class="bar" style="width:${Math.round(x.n/max*320)+2}px"></div><b>${x.n}</b></div>`).join(''):'<p class="muted">Todavía no hay descargas registradas.</p>'}
+      ${d.downloads.byDay.length ? d.downloads.byDay.map((x) => '<div style="display:flex;align-items:center;gap:10px;margin:6px 0"><span style="width:92px" class="muted">' + x.day + '</span><div class="bar" style="width:' + (Math.round(x.n / max * 320) + 2) + 'px"></div><b>' + x.n + '</b></div>').join('') : '<p class="muted">Todavía no hay descargas registradas.</p>'}
       <h2>De dónde vienen</h2>
-      ${rows(d.downloads.byCountry,[['country','País (CF-IPCountry)'],['lang','Idioma'],['n','Descargas']])}
+      ${rows(d.downloads.byCountry, [['country', 'País (CF-IPCountry)'], ['lang', 'Idioma'], ['n', 'Descargas']])}
       <h2>Páginas vistas</h2>
-      ${rows(d.interest.pages,[['kind','Página'],['n','Vistas']])}
+      ${rows(d.interest.pages, [['kind', 'Página'], ['n', 'Vistas']])}
       <h2>Últimos eventos</h2>
-      ${rows(d.recent,[['created_at','Cuándo'],['kind','Evento'],['detail','Detalle'],['country','País'],['lang','Idioma'],['ip_hash','Dispositivo (hash)']])}
+      ${rows(d.recent, [['created_at', 'Cuándo'], ['kind', 'Evento'], ['detail', 'Detalle'], ['country', 'País'], ['lang', 'Idioma'], ['ip_hash', 'Dispositivo (hash)']])}
       <p class="muted">Generado: ${d.generatedAt}</p>`;
-  }catch(e){ $('error').innerHTML='<div class="error">'+e.message+'</div>'; }
+
+    bindPlans();
+    $('useMeasured').addEventListener('click', () => { $('gbmonth').value = suggestedGb.toFixed(2); calcPlans(); });
+    $('useRender').addEventListener('click', () => { $('gbmonth').value = '20.34'; calcPlans(); });
+    $('gbmonth').addEventListener('input', calcPlans);
+  } catch (e) {
+    const hint = location.protocol === 'file:'
+      ? 'Estás abriendo el archivo con doble clic (file://). Abrilo desde https://nexus-api-cdxi.onrender.com/analytics.html o http://localhost:3000/analytics.html'
+      : e.message;
+    $('error').innerHTML = '<div class="error">' + hint + '</div>';
+  }
 }
-$('load').addEventListener('click',load);
-$('days').addEventListener('change',load);
-load();
+$('load').addEventListener('click', load);
+$('days').addEventListener('change', load);
+if ($('key').value) load();
+else $('content').innerHTML = '<p class="muted">Pegá la clave de analítica y tocá Actualizar.</p>';
 </script>
 </body>
 </html>
