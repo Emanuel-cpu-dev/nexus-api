@@ -1,5 +1,5 @@
 {
-  "generado": "01/12/2026 11:44:24",
+  "generado": "01/12/2026 12:04:27",
   "inicio_declarado": "26/11/2026 18:02 (hora local)",
   "inicio_sistema": "26/11/2026 18:02:04",
   "titular": {
@@ -17,8 +17,8 @@
     "stack": "Electron + React/Vite | Node + Express + Socket.IO + node:sqlite | Capacitor/Android"
   },
   "version_ui": {
-    "code": 39,
-    "name": "1.38",
+    "code": 40,
+    "name": "1.39",
     "render": {
       "uiCode": 39,
       "uiVersion": "1.38",
@@ -43,15 +43,20 @@
       "Nexus: backend REST+Socket.IO+SQLite, cliente Electron/React y Blueprint de Render"
     ],
     "commit_actual": [
-      "29/11/2026 00:22",
-      "9be4acc",
-      "Publicar version 1.38: TV y futbol oficial gratis y de pago en PC y APK 34"
+      "01/12/2026 11:44",
+      "eeb03d1",
+      "Medir ancho de banda por dia, semana y mes con comparador de planes"
     ],
-    "total_commits": 81,
+    "total_commits": 82,
     "apk_sha256": "454E0E46EEFC6BDFC9F74E7EE58095772002758FF4936B4B0E5DE0647F81F2C7",
     "certificado_firma_sha256": "af72fbcb79dededb3e948ddd2d3d64b2a2daa45458ad63b1ddb0c14943162824"
   },
   "commits": [
+    [
+      "01/12/2026 11:44",
+      "eeb03d1",
+      "Medir ancho de banda por dia, semana y mes con comparador de planes"
+    ],
     [
       "29/11/2026 00:22",
       "9be4acc",

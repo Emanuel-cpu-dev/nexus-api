@@ -1,8 +1,29 @@
 import { memo, useEffect, useRef, useState } from 'react';
+import {
+  AppWindow,
+  ChevronUp,
+  MessageSquare,
+  Mic,
+  MicOff,
+  Minimize2,
+  MonitorUp,
+  Pencil,
+  Phone,
+  PhoneOff,
+  ScreenShare,
+  ScreenShareOff,
+  Send,
+  Users,
+  Video,
+  VideoOff,
+  Volume2,
+  X
+} from 'lucide-react';
 import { getSocket } from '../socket.js';
 import { RtcManager } from '../rtc.js';
 import { cx } from '../utils.js';
 import Avatar from './Avatar.jsx';
+import Whiteboard from './Whiteboard.jsx';
 
 const MAX_CALL_PARTICIPANTS = 5;
 const FILTERS = [
@@ -19,6 +40,22 @@ function filterCss(id, blur) {
   if (base && base !== 'none') parts.push(base);
   if (blur > 0) parts.push(`blur(${blur}px)`);
   return parts.length ? parts.join(' ') : 'none';
+}
+
+function formatDuration(totalSeconds) {
+  const total = Math.max(0, Math.floor(Number(totalSeconds) || 0));
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const seconds = total % 60;
+  if (hours > 0) {
+    return `${hours}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+  }
+  return `${minutes}:${String(seconds).padStart(2, '0')}`;
+}
+
+function sourceKind(source) {
+  if (source?.kind === 'screen' || source?.kind === 'window') return source.kind;
+  return String(source?.id || '').startsWith('window:') ? 'window' : 'screen';
 }
 
 // El audio va en su propio elemento: si el video se pierde o se reemplaza al
@@ -47,7 +84,19 @@ const RemoteAudio = memo(function RemoteAudio({ stream }) {
   return <audio ref={ref} autoPlay playsInline data-remote="1" />;
 });
 
-const VideoTile = memo(function VideoTile({ stream, name, user, muted = false, remote = false }) {
+const VideoTile = memo(function VideoTile({
+  stream,
+  name,
+  user,
+  muted = false,
+  remote = false,
+  mirror = false,
+  sharing = false,
+  micMuted = false,
+  cameraOff = false,
+  you = false,
+  contain = false
+}) {
   const ref = useRef(null);
   useEffect(() => {
     const element = ref.current;
@@ -63,20 +112,62 @@ const VideoTile = memo(function VideoTile({ stream, name, user, muted = false, r
       element.removeEventListener('canplay', retry);
     };
   }, [stream]);
-  const hasVideo = Boolean(stream?.getVideoTracks().length);
+
+  const hasVideo = Boolean(stream?.getVideoTracks?.().length) && !cameraOff;
   return (
-    <div className="video-tile">
+    <div className={cx('call-tile', contain && 'is-stage', !hasVideo && 'is-blank')}>
       <video
         ref={ref}
         autoPlay
         playsInline
         muted={muted}
         data-remote={remote ? '1' : undefined}
-        className={cx('tile-video', remote && 'remote-video', !hasVideo && 'no-video')}
+        className={cx('call-tile-video', !hasVideo && 'is-hidden', mirror && 'mirror', contain && 'contain')}
       />
-      <span className="video-label">{name || 'Participante'}</span>
-      {!hasVideo && <span className="video-avatar"><Avatar user={user} size="xl" /></span>}
+      {!hasVideo && (
+        <span className="call-tile-avatar"><Avatar user={user} size="xl" /></span>
+      )}
+      {you && <span className="call-chip call-chip-you">Vos</span>}
+      {sharing && (
+        <span className="call-chip call-chip-share">
+          <ScreenShare size={12} /> {contain ? 'Presentando' : 'Presenta'}
+        </span>
+      )}
+      <div className="call-tile-bar">
+        {micMuted && <span className="call-mic-off" title="Micrófono silenciado"><MicOff size={13} /></span>}
+        <span className="call-tile-name">{name || 'Participante'}</span>
+      </div>
     </div>
+  );
+});
+
+const DockButton = memo(function DockButton({
+  icon: Icon,
+  label,
+  active = false,
+  danger = false,
+  badge = 0,
+  disabled = false,
+  onClick,
+  title
+}) {
+  const text = title || label;
+  return (
+    <button
+      type="button"
+      className={cx('call-dock-btn', active && 'active', danger && 'danger')}
+      onClick={onClick}
+      disabled={disabled}
+      title={text}
+      aria-label={text}
+      aria-pressed={active ? 'true' : undefined}
+    >
+      <span className="call-dock-icon">
+        <Icon size={20} strokeWidth={2} />
+        {badge > 0 && <span className="call-dock-badge">{badge > 99 ? '99+' : badge}</span>}
+      </span>
+      <span className="call-dock-label">{label}</span>
+    </button>
   );
 });
 
@@ -84,32 +175,88 @@ export default function CallOverlay({ call, me, friends, onClose }) {
   const [active, setActive] = useState(call?.status !== 'incoming');
   const [peerIds, setPeerIds] = useState(call?.peers || []);
   const [localStream, setLocalStream] = useState(null);
+  const [cameraPreview, setCameraPreview] = useState(null);
   const [remoteStreams, setRemoteStreams] = useState({});
   const [muted, setMuted] = useState(false);
   const [cameraOff, setCameraOff] = useState(false);
   const [sharing, setSharing] = useState(false);
-  const [selected, setSelected] = useState([]);
+  const [sharingUsers, setSharingUsers] = useState({});
+  const [peerStates, setPeerStates] = useState({});
   const [minimized, setMinimized] = useState(false);
   const [filter, setFilter] = useState('natural');
   const [blur, setBlur] = useState(0);
   const [chat, setChat] = useState([]);
   const [chatText, setChatText] = useState('');
+  const [unread, setUnread] = useState(0);
+  const [panel, setPanel] = useState(null);
+  const [whiteboardOpen, setWhiteboardOpen] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [sources, setSources] = useState([]);
+  const [sourceTab, setSourceTab] = useState('screen');
+  const [sourcesLoading, setSourcesLoading] = useState(false);
+  const [pickerError, setPickerError] = useState('');
+  const [shareLabel, setShareLabel] = useState('');
   const [hostId, setHostId] = useState(call?.hostId || call?.from?.id || null);
+  const [elapsed, setElapsed] = useState(0);
   const [error, setError] = useState('');
   const rtcRef = useRef(null);
   const screenRef = useRef(null);
   const cameraRef = useRef(null);
+  const micRef = useRef(null);
   const localStreamRef = useRef(null);
   const pipelineRef = useRef(null);
+  const mixRef = useRef(null);
   const sharingRef = useRef(false);
   const cameraOffRef = useRef(false);
   const appliedFilterKey = useRef('');
+  const startedAtRef = useRef(Date.now());
+  const panelRef = useRef(panel);
+  const chatListRef = useRef(null);
 
   const callId = call?.callId;
-  const userOf = (id) => (id === me?.id ? me : friends.find((f) => f.id === id));
-  const nameOf = (id) => (id === me?.id
-    ? `${me?.displayName} (tú)`
-    : userOf(id)?.displayName || 'Participante');
+
+  useEffect(() => {
+    panelRef.current = panel;
+    if (panel === 'chat') setUnread(0);
+  }, [panel]);
+
+  useEffect(() => {
+    setWhiteboardOpen(false);
+    setPanel(null);
+    setMinimized(false);
+    setFilter('natural');
+    setBlur(0);
+    setSharingUsers({});
+    setPeerStates({});
+  }, [callId]);
+
+  useEffect(() => {
+    if (!active) return undefined;
+    startedAtRef.current = Date.now();
+    setElapsed(0);
+    const timer = setInterval(() => {
+      setElapsed(Math.floor((Date.now() - startedAtRef.current) / 1000));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [active, callId]);
+
+  useEffect(() => {
+    if (!error) return undefined;
+    const timer = setTimeout(() => setError(''), 9000);
+    return () => clearTimeout(timer);
+  }, [error]);
+
+  useEffect(() => {
+    if (!chat.length || panel !== 'chat') return;
+    const list = chatListRef.current;
+    if (list) list.scrollTop = list.scrollHeight;
+  }, [chat.length, panel]);
+
+  const userOf = (id) => (id === me?.id ? me : (friends || []).find((friend) => friend.id === id));
+  const nameOf = (id) => {
+    if (id === me?.id) return me?.displayName || 'Vos';
+    return userOf(id)?.displayName || 'Participante';
+  };
 
   function stopFilterPipeline() {
     const pipeline = pipelineRef.current;
@@ -127,10 +274,23 @@ export default function CallOverlay({ call, me, friends, onClose }) {
     pipelineRef.current = null;
   }
 
+  function stopMix() {
+    const mix = mixRef.current;
+    mixRef.current = null;
+    if (!mix) return;
+    try { mix.track?.stop?.(); } catch { /* ya detenido */ }
+    try { mix.ctx?.close?.(); } catch { /* ya cerrado */ }
+  }
+
+  function outboundAudioTracks() {
+    const mixed = mixRef.current?.track;
+    if (mixed) return [mixed];
+    return micRef.current ? [micRef.current] : [];
+  }
+
   async function sendVideoTrack(track) {
     if (!track) return;
-    const audio = localStreamRef.current?.getAudioTracks() || [];
-    const next = new MediaStream([...audio, track]);
+    const next = new MediaStream([...outboundAudioTracks(), track]);
     await rtcRef.current?.replaceVideoTrack(track, next);
     localStreamRef.current = next;
     setLocalStream(next);
@@ -195,12 +355,6 @@ export default function CallOverlay({ call, me, friends, onClose }) {
   }
 
   useEffect(() => {
-    setMinimized(false);
-    setFilter('natural');
-    setBlur(0);
-  }, [callId]);
-
-  useEffect(() => {
     localStreamRef.current = localStream;
   }, [localStream]);
 
@@ -232,7 +386,7 @@ export default function CallOverlay({ call, me, friends, onClose }) {
         latency: { ideal: 0 }
       };
       const video = wantsVideo
-        ? { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30, max: 30 } }
+        ? { width: { ideal: 960 }, height: { ideal: 540 }, frameRate: { ideal: 30, max: 30 } }
         : false;
       try {
         stream = await navigator.mediaDevices.getUserMedia({ audio, video });
@@ -240,7 +394,8 @@ export default function CallOverlay({ call, me, friends, onClose }) {
         setError(`No se pudo abrir cámara/micrófono: ${err.message}. Se usará solo audio.`);
         try {
           stream = await navigator.mediaDevices.getUserMedia({ audio, video: false });
-        } catch {
+        } catch (err2) {
+          setError(`No se pudo abrir el micrófono: ${err2.message}`);
           return;
         }
       }
@@ -248,7 +403,9 @@ export default function CallOverlay({ call, me, friends, onClose }) {
         stream.getTracks().forEach((track) => track.stop());
         return;
       }
+      micRef.current = stream.getAudioTracks()[0] || null;
       cameraRef.current = stream.getVideoTracks()[0] || null;
+      setCameraPreview(cameraRef.current ? new MediaStream([cameraRef.current]) : null);
       setLocalStream(stream);
       const rtc = new RtcManager({
         socket: getSocket(),
@@ -269,14 +426,21 @@ export default function CallOverlay({ call, me, friends, onClose }) {
     return () => {
       disposed = true;
       stopFilterPipeline();
+      stopMix();
       rtcRef.current?.destroy();
       rtcRef.current = null;
       stream?.getTracks().forEach((track) => track.stop());
-      screenRef.current?.getTracks().forEach((track) => track.stop());
+      screenRef.current?.getTracks().forEach((track) => {
+        track.onended = null;
+        track.stop();
+      });
+      screenRef.current = null;
       localStreamRef.current = null;
       cameraRef.current = null;
+      micRef.current = null;
       appliedFilterKey.current = '';
       setLocalStream(null);
+      setCameraPreview(null);
       setRemoteStreams({});
     };
     // peerIds se sincroniza con call:ready, no debe reiniciar el media.
@@ -293,6 +457,11 @@ export default function CallOverlay({ call, me, friends, onClose }) {
   }, [callId, active, filter, blur, sharing, cameraOff, localStream]);
 
   useEffect(() => {
+    if (!callId || !active) return;
+    getSocket()?.emit('call:state', { callId, muted, cameraOff });
+  }, [callId, active, muted, cameraOff]);
+
+  useEffect(() => {
     const socket = getSocket();
     if (!socket || !callId) return undefined;
 
@@ -301,6 +470,8 @@ export default function CallOverlay({ call, me, friends, onClose }) {
       const ids = payload.peers || [];
       if (payload.hostId) setHostId(payload.hostId);
       setPeerIds(ids);
+      if (payload.sharing) setSharingUsers(payload.sharing);
+      if (payload.states) setPeerStates(payload.states);
       // syncPeers ya crea las conexiones nuevas y dispara onnegotiationneeded
       // cuando hay pistas pendientes. Llamar a renegotiate acá generaba offers
       // duplicados y dejaba a dos participantes sin audio/video.
@@ -319,6 +490,18 @@ export default function CallOverlay({ call, me, friends, onClose }) {
         delete next[payload.userId];
         return next;
       });
+      setSharingUsers((current) => {
+        if (!(payload.userId in current)) return current;
+        const next = { ...current };
+        delete next[payload.userId];
+        return next;
+      });
+      setPeerStates((current) => {
+        if (!(payload.userId in current)) return current;
+        const next = { ...current };
+        delete next[payload.userId];
+        return next;
+      });
     }
     function onInvite(payload) {
       if (payload?.callId !== callId) return;
@@ -332,10 +515,32 @@ export default function CallOverlay({ call, me, friends, onClose }) {
     function onChat(message) {
       if (message?.callId !== callId) return;
       setChat((current) => [...current.filter((item) => item.id !== message.id), message].slice(-50));
+      if (message.from !== me?.id && panelRef.current !== 'chat') {
+        setUnread((current) => Math.min(99, current + 1));
+      }
     }
     function onChatHistory(payload) {
       if (payload?.callId !== callId) return;
       setChat(payload.messages || []);
+    }
+    function onShare(payload) {
+      if (payload?.callId !== callId || !payload.userId) return;
+      setSharingUsers((current) => {
+        const next = { ...current };
+        if (payload.sharing) next[payload.userId] = payload.label || 'Pantalla';
+        else delete next[payload.userId];
+        return next;
+      });
+    }
+    function onPeerState(payload) {
+      if (payload?.callId !== callId || !payload.userId) return;
+      setPeerStates((current) => ({
+        ...current,
+        [payload.userId]: {
+          muted: Boolean(payload.muted),
+          cameraOff: Boolean(payload.cameraOff)
+        }
+      }));
     }
 
     socket.on('call:invite', onInvite);
@@ -344,6 +549,8 @@ export default function CallOverlay({ call, me, friends, onClose }) {
     socket.on('call:ended', onEnded);
     socket.on('call:chat', onChat);
     socket.on('call:chat:history', onChatHistory);
+    socket.on('call:share', onShare);
+    socket.on('call:state', onPeerState);
     return () => {
       socket.off('call:invite', onInvite);
       socket.off('call:ready', onReady);
@@ -351,6 +558,8 @@ export default function CallOverlay({ call, me, friends, onClose }) {
       socket.off('call:ended', onEnded);
       socket.off('call:chat', onChat);
       socket.off('call:chat:history', onChatHistory);
+      socket.off('call:share', onShare);
+      socket.off('call:state', onPeerState);
     };
   }, [callId, onClose]);
 
@@ -369,6 +578,7 @@ export default function CallOverlay({ call, me, friends, onClose }) {
 
   function hangup() {
     // Salir no corta la sala: los demás siguen hablando.
+    getSocket()?.emit('call:share', { callId, sharing: false });
     getSocket()?.emit('call:leave', { callId });
     onClose();
   }
@@ -380,33 +590,43 @@ export default function CallOverlay({ call, me, friends, onClose }) {
 
   function toggleMute() {
     const next = !muted;
+    if (micRef.current) micRef.current.enabled = !next;
+    if (mixRef.current?.track) mixRef.current.track.enabled = !next;
     localStreamRef.current?.getAudioTracks().forEach((track) => { track.enabled = !next; });
     setMuted(next);
   }
 
   async function enableCamera() {
-    screenRef.current?.getTracks().forEach((track) => track.stop());
+    screenRef.current?.getTracks().forEach((track) => {
+      track.onended = null;
+      track.stop();
+    });
     screenRef.current = null;
     let camera = cameraRef.current?.readyState === 'live' ? cameraRef.current : null;
     if (!camera) {
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: false,
-        video: { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30, max: 30 } }
+        video: { width: { ideal: 960 }, height: { ideal: 540 }, frameRate: { ideal: 30, max: 30 } }
       });
       camera = stream.getVideoTracks()[0];
       cameraRef.current = camera;
     }
     camera.enabled = true;
-    const audio = localStreamRef.current?.getAudioTracks() || [];
-    const next = new MediaStream([...audio, camera]);
+    cameraOffRef.current = false;
+    setCameraPreview(new MediaStream([camera]));
+    const next = new MediaStream([...outboundAudioTracks(), camera]);
     await rtcRef.current?.replaceVideoTrack(camera, next);
+    localStreamRef.current = next;
     setLocalStream(next);
     setCameraOff(false);
-    setSharing(false);
     setError('');
   }
 
   async function toggleCamera() {
+    if (sharing) {
+      setError('Detené la presentación para volver a usar la cámara.');
+      return;
+    }
     if (!cameraOff) {
       localStreamRef.current?.getVideoTracks().forEach((track) => { track.enabled = false; });
       setCameraOff(true);
@@ -419,96 +639,233 @@ export default function CallOverlay({ call, me, friends, onClose }) {
     }
   }
 
-  async function restoreCamera() {
+  async function applyScreenAudio(screenStream) {
+    const screenAudio = screenStream.getAudioTracks()[0] || null;
+    if (!screenAudio) {
+      // La fuente nueva no trae sonido (por ejemplo una ventana): volvemos al
+      // micrófono para no dejar sonando el audio de la fuente anterior.
+      if (mixRef.current) await restoreMicrophone();
+      return;
+    }
+    const mic = micRef.current;
+    if (!mic) {
+      await rtcRef.current?.replaceAudioTrack(screenAudio);
+      return;
+    }
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) {
+      await rtcRef.current?.replaceAudioTrack(screenAudio);
+      return;
+    }
+    try {
+      stopMix();
+      const ctx = new AudioCtx();
+      if (ctx.state === 'suspended') await ctx.resume().catch(() => {});
+      const destination = ctx.createMediaStreamDestination();
+      ctx.createMediaStreamSource(new MediaStream([mic])).connect(destination);
+      ctx.createMediaStreamSource(new MediaStream([screenAudio])).connect(destination);
+      const track = destination.stream.getAudioTracks()[0];
+      mixRef.current = { ctx, destination, track };
+      await rtcRef.current?.replaceAudioTrack(track);
+    } catch {
+      stopMix();
+      await rtcRef.current?.replaceAudioTrack(screenAudio);
+    }
+  }
+
+  async function restoreMicrophone() {
+    const mix = mixRef.current;
+    mixRef.current = null;
+    const mic = micRef.current || null;
+    await rtcRef.current?.replaceAudioTrack(mic);
+    if (mic) {
+      // El stream local también vuelve al micrófono: si entra alguien nuevo
+      // mientras compartimos, recibe la voz y no una mezcla ya detenida.
+      const video = localStreamRef.current?.getVideoTracks()[0] || null;
+      const next = new MediaStream(video ? [mic, video] : [mic]);
+      localStreamRef.current = next;
+      setLocalStream(next);
+    }
+    if (!mix) return;
+    try { mix.track?.stop?.(); } catch { /* ya detenido */ }
+    try { mix.ctx?.close?.(); } catch { /* ya cerrado */ }
+  }
+
+  async function commitScreenStream(stream, label) {
+    const track = stream.getVideoTracks()[0];
+    if (!track) throw new Error('La fuente elegida no tiene imagen.');
+    const previous = screenRef.current;
+    if (previous) {
+      previous.getTracks().forEach((item) => {
+        item.onended = null;
+        item.stop();
+      });
+    }
+    screenRef.current = stream;
+    sharingRef.current = true;
+    const next = new MediaStream([...outboundAudioTracks(), track]);
+    await rtcRef.current?.replaceVideoTrack(track, next);
+    localStreamRef.current = next;
+    setLocalStream(next);
+    await applyScreenAudio(stream);
+    setSharing(true);
+    setShareLabel(label);
+    setSharingUsers((current) => ({ ...current, [me.id]: label }));
+    setPanel(null);
+    setMinimized(false);
+    setPickerOpen(false);
+    setPickerError('');
+    getSocket()?.emit('call:share', { callId, sharing: true, label });
+    if (!stream.getAudioTracks().length) {
+      setError('Se comparte la imagen. Tu micrófono sigue activo para que te escuchen.');
+    } else {
+      setError('');
+    }
+    track.onended = () => {
+      screenRef.current = null;
+      stopScreenShare();
+    };
+  }
+
+  async function stopScreenShare() {
+    const screen = screenRef.current;
+    screenRef.current = null;
+    if (screen) {
+      screen.getTracks().forEach((track) => {
+        track.onended = null;
+        track.stop();
+      });
+    }
+    sharingRef.current = false;
+    setSharing(false);
+    setShareLabel('');
+    setSharingUsers((current) => {
+      if (!(me?.id in current)) return current;
+      const next = { ...current };
+      delete next[me.id];
+      return next;
+    });
+    getSocket()?.emit('call:share', { callId, sharing: false });
     try {
       await enableCamera();
     } catch (err) {
       setError(`No se pudo restaurar la cámara: ${err.message}`);
     }
+    await restoreMicrophone();
+    setError('');
   }
 
-  function stopScreenShare() {
-    screenRef.current?.getTracks().forEach((track) => track.stop());
-    screenRef.current = null;
-    restoreCamera();
+  async function loadSources() {
+    if (!window.electronAPI?.getSources) return;
+    setSourcesLoading(true);
+    setPickerError('');
+    try {
+      const list = await window.electronAPI.getSources();
+      const clean = (Array.isArray(list) ? list : [])
+        .map((source) => ({ ...source, kind: sourceKind(source) }))
+        .filter((source) => source.id);
+      setSources(clean);
+      const hasScreens = clean.some((source) => source.kind === 'screen');
+      const hasWindows = clean.some((source) => source.kind === 'window');
+      if (!hasScreens && hasWindows) setSourceTab('window');
+    } catch (err) {
+      setPickerError(`No se pudieron listar las pantallas: ${err.message}`);
+    } finally {
+      setSourcesLoading(false);
+    }
   }
 
-  async function shareScreen() {
+  function openSharePicker() {
     if (sharing) {
-      stopScreenShare();
+      // Con una presentación activa, el mismo botón permite cambiar de fuente.
+      setMinimized(false);
+      setPickerOpen(true);
+      loadSources();
       return;
     }
-    if (!window.electronAPI?.getSources && !navigator.mediaDevices?.getDisplayMedia) {
-      setError('En el celular no se puede compartir pantalla. Usá la app de escritorio.');
+    if (window.electronAPI?.getSources) {
+      setMinimized(false);
+      setPickerOpen(true);
+      loadSources();
       return;
     }
+    if (navigator.mediaDevices?.getDisplayMedia) {
+      startBrowserShare();
+      return;
+    }
+    setError('En este dispositivo no se puede compartir pantalla. Usá Heph para PC.');
+  }
+
+  async function startBrowserShare() {
     setError('');
     try {
       let stream;
-      let systemAudio = false;
-      if (window.electronAPI?.getSources) {
-        const sources = await window.electronAPI.getSources();
-        const source = sources.find((item) => /screen|pantalla/i.test(item.name)) || sources[0];
-        if (!source) throw new Error('No se detectó ninguna pantalla.');
-        const video = {
-          mandatory: {
-            chromeMediaSource: 'desktop',
-            chromeMediaSourceId: source.id,
-            maxWidth: 1280,
-            maxHeight: 720,
-            frameRate: 24
-          }
-        };
+      try {
+        stream = await navigator.mediaDevices.getDisplayMedia({
+          video: {
+            displaySurface: 'monitor',
+            frameRate: { ideal: 30, max: 30 }
+          },
+          audio: {
+            systemAudio: 'include',
+            echoCancellation: false,
+            noiseSuppression: false,
+            autoGainControl: false
+          },
+          preferCurrentTab: false,
+          selfBrowserSurface: 'exclude',
+          surfaceSwitching: 'include',
+          systemAudio: 'include'
+        });
+      } catch {
+        stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
+      }
+      await commitScreenStream(stream, 'Pantalla');
+    } catch (err) {
+      if (err?.name === 'NotAllowedError' || err?.name === 'AbortError') return;
+      setError(`No se pudo compartir la pantalla: ${err.message}`);
+    }
+  }
+
+  async function startElectronShare(source) {
+    setPickerError('');
+    setError('');
+    try {
+      const kind = sourceKind(source);
+      const video = {
+        mandatory: {
+          chromeMediaSource: 'desktop',
+          chromeMediaSourceId: source.id,
+          maxWidth: 1920,
+          maxHeight: 1080,
+          maxFrameRate: 30
+        }
+      };
+      let stream;
+      if (kind === 'screen') {
         try {
-          // En Windows/Mac el audio de escritorio se toma con el mismo origen.
+          // En Windows/Mac el audio del sistema viaja con la pantalla completa.
           stream = await navigator.mediaDevices.getUserMedia({
             video,
             audio: {
               mandatory: {
                 chromeMediaSource: 'desktop',
-                chromeMediaSourceId: String(source.id).split(':')[0]
+                chromeMediaSourceId: source.id
               }
             }
           });
-          systemAudio = stream.getAudioTracks().length > 0;
         } catch {
           stream = await navigator.mediaDevices.getUserMedia({ video, audio: false });
         }
       } else {
-        try {
-          stream = await navigator.mediaDevices.getDisplayMedia({
-            video: { frameRate: { ideal: 24, max: 30 } },
-            audio: { systemAudio: 'include', echoCancellation: false, noiseSuppression: false }
-          });
-        } catch {
-          stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
-        }
-        systemAudio = stream.getAudioTracks().length > 0;
+        // Una ventana o aplicación se comparte sin audio para no mezclar el sonido
+        // de otras ventanas; el micrófono sigue activo.
+        stream = await navigator.mediaDevices.getUserMedia({ video, audio: false });
       }
-      if (!systemAudio) {
-        setError('Se comparte la imagen. Para que se escuche, elegí una pestaña con audio (o permití el audio del sistema).');
-      }
-      const track = stream.getVideoTracks()[0];
-      // Si hay un filtro activo, localStream tiene el track del canvas; la
-      // cámara real siempre queda en cameraRef para poder volver a ella.
-      if (cameraRef.current?.readyState !== 'live') {
-        cameraRef.current = localStreamRef.current?.getVideoTracks()[0] || null;
-      }
-      screenRef.current = stream;
-      // Si la fuente trae audio, viaja ese; si no, se mantiene el micrófono.
-      const audio = systemAudio
-        ? stream.getAudioTracks()
-        : (localStreamRef.current?.getAudioTracks() || []);
-      const next = new MediaStream([...audio, track]);
-      await rtcRef.current?.replaceVideoTrack(track, next);
-      setLocalStream(next);
-      setSharing(true);
-      track.onended = () => {
-        screenRef.current = null;
-        restoreCamera();
-      };
+      const label = source.name || (kind === 'screen' ? 'Pantalla completa' : 'Aplicación');
+      await commitScreenStream(stream, label);
     } catch (err) {
-      setError(`No se pudo compartir la pantalla: ${err.message}`);
+      setPickerError(`No se pudo compartir: ${err.message}`);
     }
   }
 
@@ -553,50 +910,133 @@ export default function CallOverlay({ call, me, friends, onClose }) {
     setError('');
   }
 
-  function invite() {
-    if (!selected.length) return;
-    getSocket()?.emit('call:invite', { callId, to: selected, video: call?.video !== false }, (response) => {
+  function inviteFriend(friendId) {
+    if (!friendId || roomFull) return;
+    getSocket()?.emit('call:invite', { callId, to: [friendId], video: call?.video !== false }, (response) => {
       if (response?.error) setError(response.error);
     });
-    setSelected([]);
+  }
+
+  function togglePanel(name) {
+    setPanel((current) => (current === name ? null : name));
+    if (name === 'chat') setUnread(0);
+  }
+
+  function toggleWhiteboard() {
+    setWhiteboardOpen((current) => !current);
+    setPanel(null);
   }
 
   if (!call) return null;
 
   if (!active) {
     return (
-      <div className="overlay">
-        <div className="card call-card">
-          <div className="incoming-avatar"><Avatar user={call.from} size="xl" /></div>
-          <div className="call-pulse">📹</div>
-          <h2>Llamada entrante</h2>
-          <p>{call.from?.displayName || 'Un amigo'} te está llamando</p>
+      <div className="overlay call-incoming-overlay">
+        <div className="call-incoming">
+          <div className="call-incoming-avatar">
+            <span className="call-incoming-ring" />
+            <Avatar user={call.from} size="xl" />
+          </div>
+          <span className="call-incoming-kicker">Llamada entrante de Heph</span>
+          <h2>{call.from?.displayName || 'Un amigo'}</h2>
+          <p className="tiny muted">{call?.video === false ? 'Llamada de voz' : 'Videollamada'}</p>
           {error && <div className="error-box">{error}</div>}
-          <div className="call-actions">
-            <button type="button" className="primary" onClick={accept}>✅ Aceptar</button>
-            <button type="button" className="danger" onClick={reject}>❌ Rechazar</button>
+          <div className="call-incoming-actions">
+            <button type="button" className="call-round danger" onClick={reject} title="Rechazar">
+              <PhoneOff size={22} />
+              <span>Rechazar</span>
+            </button>
+            <button type="button" className="call-round accept" onClick={accept} title="Aceptar">
+              <Phone size={22} />
+              <span>Aceptar</span>
+            </button>
           </div>
         </div>
       </div>
     );
   }
 
-  const inviteable = friends.filter((friend) => !peerIds.includes(friend.id));
-  const roomFull = peerIds.length >= MAX_CALL_PARTICIPANTS;
-  const peopleInRoom = peerIds.length || 1;
+  const peopleIds = [...new Set([...(me?.id ? [me.id] : []), ...peerIds])];
+  const others = peopleIds.filter((id) => id !== me?.id);
+  const peopleInRoom = Math.max(1, peerIds.length || 0);
   const isHost = hostId === me?.id || (!hostId && call?.from?.id === me?.id);
+  const roomFull = peopleInRoom >= MAX_CALL_PARTICIPANTS;
+  const inviteable = (friends || []).filter((friend) => !peopleIds.includes(friend.id));
 
-  const tiles = (
-    <>
-      <VideoTile stream={localStream} name={`${me?.displayName} (tú)`} user={me} muted />
-      {peerIds.filter((id) => id !== me?.id).map((id) => (
-        <VideoTile key={id} stream={remoteStreams[id]} name={nameOf(id)} user={userOf(id)} remote muted />
-      ))}
-    </>
-  );
-  const remoteAudios = peerIds.filter((id) => id !== me?.id).map((id) => (
+  const sharingIds = Object.keys(sharingUsers);
+  const stageSharerId = sharing
+    ? me?.id
+    : sharingIds.find((id) => id !== me?.id && (peopleIds.includes(id) || remoteStreams[id])) || null;
+  const stageStream = stageSharerId === me?.id ? localStream : remoteStreams[stageSharerId];
+  const stageName = stageSharerId === me?.id ? 'Tu pantalla' : `${nameOf(stageSharerId)}`;
+  const stageLabel = sharingUsers[stageSharerId] || '';
+
+  const localTileStream = sharing ? cameraPreview : localStream;
+  const tiles = [
+    <VideoTile
+      key="me"
+      stream={localTileStream}
+      name={me?.displayName || 'Vos'}
+      user={me}
+      muted
+      mirror={!sharing}
+      sharing={sharing}
+      micMuted={muted}
+      cameraOff={cameraOff}
+      you
+    />,
+    ...others.map((id) => (
+      <VideoTile
+        key={id}
+        stream={remoteStreams[id]}
+        name={nameOf(id)}
+        user={userOf(id)}
+        remote
+        muted
+        sharing={Boolean(sharingUsers[id])}
+        micMuted={Boolean(peerStates[id]?.muted)}
+        cameraOff={Boolean(peerStates[id]?.cameraOff)}
+      />
+    ))
+  ];
+
+  const filmstrip = [
+    <VideoTile
+      key="me"
+      stream={sharing ? cameraPreview : localStream}
+      name={me?.displayName || 'Vos'}
+      user={me}
+      muted
+      mirror={!sharing}
+      micMuted={muted}
+      cameraOff={cameraOff}
+      you
+    />,
+    ...others
+      .filter((id) => id !== stageSharerId)
+      .map((id) => (
+        <VideoTile
+          key={id}
+          stream={remoteStreams[id]}
+          name={nameOf(id)}
+          user={userOf(id)}
+          remote
+          muted
+          sharing={Boolean(sharingUsers[id])}
+          micMuted={Boolean(peerStates[id]?.muted)}
+          cameraOff={Boolean(peerStates[id]?.cameraOff)}
+        />
+      ))
+  ];
+
+  const remoteAudios = others.map((id) => (
     <RemoteAudio key={`audio-${id}`} stream={remoteStreams[id]} />
   ));
+
+  const tileCount = 1 + others.length;
+  const gridClass = tileCount <= 1 ? 'solo' : tileCount === 2 ? 'duo' : tileCount <= 4 ? 'quad' : 'many';
+  const showStage = Boolean(stageSharerId) || whiteboardOpen;
+  const filteredSources = sources.filter((source) => sourceKind(source) === sourceTab);
 
   if (minimized) {
     // Los videos siguen montados (fuera de pantalla) para que el audio no se corte.
@@ -605,115 +1045,409 @@ export default function CallOverlay({ call, me, friends, onClose }) {
         <div className="call-media-hidden" aria-hidden="true">{tiles}</div>
         {remoteAudios}
         <div className="call-mini">
-          <button type="button" className="call-mini-open" onClick={() => setMinimized(false)}>
-            📹 Llamada · {peopleInRoom}/{MAX_CALL_PARTICIPANTS}
+          <button type="button" className="call-mini-main" onClick={() => setMinimized(false)} title="Volver a la llamada">
+            <span className="call-live-dot" />
+            <span className="call-mini-time">{formatDuration(elapsed)}</span>
+            <span className="call-mini-people">{peopleInRoom} en llamada</span>
           </button>
-          <button type="button" className="icon-btn" title="Activar sonido" onClick={enableRemoteAudio}>🔊</button>
-          <button type="button" className="icon-btn" title={muted ? 'Activar micrófono' : 'Silenciar'} onClick={toggleMute}>
-            {muted ? '🔇' : '🎙️'}
+          <button type="button" className={cx('call-mini-btn', muted && 'danger')} title={muted ? 'Activar micrófono' : 'Silenciar'} onClick={toggleMute}>
+            {muted ? <MicOff size={17} /> : <Mic size={17} />}
           </button>
-          <button type="button" className="icon-btn" title="Salir de la llamada" onClick={hangup}>📴</button>
+          <button type="button" className={cx('call-mini-btn', cameraOff && 'danger')} title={cameraOff ? 'Activar cámara' : 'Apagar cámara'} onClick={toggleCamera}>
+            {cameraOff ? <VideoOff size={17} /> : <Video size={17} />}
+          </button>
+          <button type="button" className={cx('call-mini-btn', sharing && 'active')} title="Compartir pantalla" onClick={openSharePicker}>
+            <ScreenShare size={17} />
+          </button>
+          <button type="button" className="call-mini-btn call-mini-leave" title="Salir de la llamada" onClick={hangup}>
+            <PhoneOff size={17} />
+          </button>
         </div>
       </>
     );
   }
 
   return (
-    <div className="overlay">
+    <div className="overlay call-overlay">
       {remoteAudios}
-      <div className="card call-window">
-        <header className="call-header">
-          <div>
-            <strong>📹 Llamada Heph</strong>
-            <span className="tiny muted block">En la llamada: {peerIds.map(nameOf).join(', ') || 'Conectando…'}</span>
+      <div className="call-shell">
+        <header className="call-topbar">
+          <div className="call-topbar-left">
+            <span className="call-live-dot" />
+            <strong>Llamada de Heph</strong>
+            <span className="call-timer">{formatDuration(elapsed)}</span>
+            <span className="call-top-sep" />
+            <span className="call-top-people"><Users size={14} /> {peopleInRoom}</span>
+            {sharing && <span className="call-top-sharing"><ScreenShare size={13} /> Presentando</span>}
           </div>
-          <div className="call-header-actions">
-            <button type="button" className="icon-btn" title="Minimizar y seguir usando la app" onClick={() => setMinimized(true)}>－</button>
-            <button type="button" className="icon-btn" title="Salir de la llamada (los demás siguen)" onClick={hangup}>✕</button>
+          <div className="call-topbar-right">
+            <button
+              type="button"
+              className="call-top-btn"
+              title="Minimizar y seguir usando Heph"
+              onClick={() => setMinimized(true)}
+            >
+              <Minimize2 size={18} />
+            </button>
           </div>
         </header>
 
-        {error && <div className="error-box">{error}</div>}
-
-        <div className="video-grid">{tiles}</div>
-
-        <div className="call-chat">
-          <div className="call-chat-title">💬 Chat de la sala</div>
-          <div className="call-chat-list">
-            {chat.length === 0 && <div className="tiny muted">Escribí a todos los que están en la llamada.</div>}
-            {chat.map((message, index) => (
-              <div key={`${message.at || ''}-${index}`} className="call-chat-msg">
-                <strong>{message.user?.displayName || nameOf(message.from) || 'Participante'}</strong>
-                <span>{message.text}</span>
-              </div>
-            ))}
-          </div>
-          <div className="call-chat-compose">
-            <input
-              type="text"
-              value={chatText}
-              placeholder="Mensaje a la sala…"
-              maxLength={500}
-              onChange={(event) => setChatText(event.target.value)}
-              onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); sendChat(); } }}
-            />
-            <button type="button" className="primary small" disabled={!chatText.trim()} onClick={sendChat}>Enviar</button>
-          </div>
-        </div>
-
-        <div className="invite-row">
-          <select
-            multiple
-            value={selected}
-            onChange={(e) => setSelected([...e.target.selectedOptions].map((option) => option.value))}
-          >
-            {inviteable.map((friend) => <option key={friend.id} value={friend.id}>{friend.displayName}</option>)}
-          </select>
-          <button type="button" className="ghost small" disabled={roomFull || !selected.length} onClick={invite}>Invitar</button>
-        </div>
-        {roomFull && <div className="tiny muted invite-limit">La sala está llena: hasta 5 participantes.</div>}
-
-        <div className="call-controls">
-          <button type="button" className={cx('control', muted && 'off')} onClick={toggleMute}>
-            {muted ? '🔇' : '🎙️'} {muted ? 'Activar micrófono' : 'Silenciar'}
-          </button>
-          <button type="button" className={cx('control', cameraOff && 'off')} onClick={toggleCamera}>
-            {cameraOff ? '📷' : '🎥'} {cameraOff ? 'Activar cámara' : 'Apagar cámara'}
-          </button>
-          <button type="button" className="control" onClick={enableRemoteAudio}>🔊 Activar sonido</button>
-          <button type="button" className={cx('control', sharing && 'off')} onClick={shareScreen}>
-            {sharing ? '🛑 Dejar de compartir' : '🖥️ Compartir pantalla'}
-          </button>
-          <div className="filter-controls">
-            <span className="tiny muted">Filtro</span>
-            {FILTERS.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                className={cx('control', filter === item.id && 'off')}
-                onClick={() => setFilter(item.id)}
-                disabled={sharing}
-              >
-                {item.label}
-              </button>
-            ))}
-            <label className="tiny muted filter-blur">
-              Desenfoque
-              <input
-                type="range"
-                min="0"
-                max="8"
-                value={blur}
-                disabled={sharing}
-                onChange={(event) => setBlur(Number(event.target.value))}
+        <div className="call-body">
+          <main className={cx('call-stage', showStage && 'has-stage')}>
+            {whiteboardOpen ? (
+              <Whiteboard
+                callId={callId}
+                myId={me?.id}
+                onClose={() => setWhiteboardOpen(false)}
               />
-              {blur > 0 ? `${blur}px` : ''}
-            </label>
-          </div>
-          <button type="button" className="control hangup" onClick={hangup}>🚪 Salir (los demás siguen)</button>
-          {isHost && (
-            <button type="button" className="control danger-outline" onClick={endRoom}>⛔ Finalizar sala</button>
+            ) : stageSharerId ? (
+              <div className="call-share-stage">
+                <VideoTile
+                  stream={stageStream}
+                  name={stageName}
+                  user={userOf(stageSharerId)}
+                  muted
+                  remote={stageSharerId !== me?.id}
+                  sharing
+                  contain
+                />
+                <div className="call-share-banner">
+                  <span className="call-share-banner-icon"><ScreenShare size={16} /></span>
+                  <span className="call-share-banner-text">
+                    <strong>{stageSharerId === me?.id ? 'Estás presentando' : `${nameOf(stageSharerId)} está presentando`}</strong>
+                    {stageLabel && <span className="tiny muted">{stageLabel}</span>}
+                  </span>
+                  {stageSharerId === me?.id && (
+                    <span className="call-share-banner-actions">
+                      <button type="button" onClick={openSharePicker}>Cambiar</button>
+                      <button type="button" className="danger" onClick={stopScreenShare}>Detener</button>
+                    </span>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div className={cx('call-grid', gridClass)}>{tiles}</div>
+            )}
+
+            {showStage && !whiteboardOpen && <div className="call-filmstrip">{filmstrip}</div>}
+            {showStage && whiteboardOpen && <div className="call-filmstrip call-filmstrip-board">{filmstrip}</div>}
+
+            {error && (
+              <div className="call-error" role="status">
+                <span>{error}</span>
+                <button type="button" onClick={() => setError('')} title="Cerrar aviso"><X size={14} /></button>
+              </div>
+            )}
+          </main>
+
+          {panel && (
+            <aside className={cx('call-panel', `call-panel-${panel}`)}>
+              <header className="call-panel-head">
+                <div className="call-panel-tabs">
+                  <button
+                    type="button"
+                    className={cx(panel === 'people' && 'active')}
+                    onClick={() => setPanel('people')}
+                  >
+                    <Users size={16} /> Personas <span>{peopleInRoom}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={cx(panel === 'chat' && 'active')}
+                    onClick={() => { setPanel('chat'); setUnread(0); }}
+                  >
+                    <MessageSquare size={16} /> Chat
+                    {unread > 0 && <b className="call-panel-badge">{unread}</b>}
+                  </button>
+                </div>
+                <button type="button" className="call-panel-close" onClick={() => setPanel(null)} title="Cerrar panel">
+                  <X size={18} />
+                </button>
+              </header>
+
+              {panel === 'people' ? (
+                <div className="call-people">
+                  <div className="call-person">
+                    <Avatar user={me} size="sm" />
+                    <span className="call-person-info">
+                      <strong>{me?.displayName || 'Vos'}</strong>
+                      <span className="tiny muted">Vos{isHost ? ' · Anfitrión' : ''}</span>
+                    </span>
+                    <span className={cx('call-person-state', muted && 'off')}>
+                      {muted ? <MicOff size={15} /> : <Mic size={15} />}
+                    </span>
+                  </div>
+                  {others.map((id) => {
+                    const state = peerStates[id] || {};
+                    return (
+                      <div className="call-person" key={id}>
+                        <Avatar user={userOf(id)} size="sm" />
+                        <span className="call-person-info">
+                          <strong>{nameOf(id)}</strong>
+                          <span className="tiny muted">
+                            {id === hostId ? 'Anfitrión' : 'En la llamada'}
+                            {sharingUsers[id] ? ' · Presentando' : ''}
+                          </span>
+                        </span>
+                        <span className={cx('call-person-state', state.muted && 'off')}>
+                          {sharingUsers[id] ? <ScreenShare size={15} /> : state.muted ? <MicOff size={15} /> : <Mic size={15} />}
+                        </span>
+                      </div>
+                    );
+                  })}
+
+                  <div className="call-invite-block">
+                    <h4>Invitar a la llamada</h4>
+                    {roomFull ? (
+                      <p className="tiny muted">La sala está llena: hasta {MAX_CALL_PARTICIPANTS} participantes.</p>
+                    ) : inviteable.length === 0 ? (
+                      <p className="tiny muted">Todos tus amigos ya están acá.</p>
+                    ) : (
+                      <div className="call-invite-list">
+                        {inviteable.map((friend) => (
+                          <button
+                            key={friend.id}
+                            type="button"
+                            className="call-invite-item"
+                            onClick={() => inviteFriend(friend.id)}
+                            disabled={roomFull}
+                          >
+                            <Avatar user={friend} size="sm" />
+                            <span>{friend.displayName}</span>
+                            <span className="call-invite-plus">+</span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {isHost && (
+                    <button type="button" className="call-end-room" onClick={endRoom}>
+                      <PhoneOff size={16} /> Finalizar para todos
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <div className="call-chat-panel">
+                  <div className="call-chat-list" ref={chatListRef}>
+                    {chat.length === 0 && (
+                      <div className="call-chat-empty">
+                        <MessageSquare size={26} />
+                        <span>Escribí a todos los que están en la llamada.</span>
+                      </div>
+                    )}
+                    {chat.map((message, index) => (
+                      <div
+                        key={`${message.at || ''}-${index}`}
+                        className={cx('call-chat-msg', message.from === me?.id && 'mine')}
+                      >
+                        <strong>{message.user?.displayName || nameOf(message.from) || 'Participante'}</strong>
+                        <span>{message.text}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <form
+                    className="call-chat-compose"
+                    onSubmit={(event) => { event.preventDefault(); sendChat(); }}
+                  >
+                    <input
+                      type="text"
+                      value={chatText}
+                      placeholder="Mensaje a la sala…"
+                      maxLength={500}
+                      onChange={(event) => setChatText(event.target.value)}
+                    />
+                    <button type="submit" className="call-send" disabled={!chatText.trim()} title="Enviar">
+                      <Send size={17} />
+                    </button>
+                  </form>
+                </div>
+              )}
+            </aside>
           )}
+        </div>
+
+        <footer className="call-dock">
+          <div className="call-dock-group">
+            <DockButton
+              icon={muted ? MicOff : Mic}
+              label="Micrófono"
+              danger={muted}
+              active={!muted}
+              onClick={toggleMute}
+              title={muted ? 'Activar micrófono' : 'Silenciar micrófono'}
+            />
+            <DockButton
+              icon={cameraOff ? VideoOff : Video}
+              label="Cámara"
+              danger={cameraOff}
+              active={!cameraOff && !sharing}
+              disabled={sharing}
+              onClick={toggleCamera}
+              title={sharing ? 'Detené la presentación para usar la cámara' : (cameraOff ? 'Activar cámara' : 'Apagar cámara')}
+            />
+            <span className="call-dock-share">
+              <DockButton
+                icon={sharing ? ScreenShareOff : ScreenShare}
+                label={sharing ? 'Detener' : 'Compartir'}
+                active={sharing}
+                onClick={sharing ? stopScreenShare : openSharePicker}
+                title={sharing ? 'Dejar de compartir pantalla' : 'Compartir una pantalla o aplicación'}
+              />
+              <button
+                type="button"
+                className="call-dock-caret"
+                title={sharing ? 'Cambiar la fuente que compartís' : 'Elegir pantalla o aplicación'}
+                onClick={openSharePicker}
+              >
+                <ChevronUp size={12} />
+              </button>
+            </span>
+            <DockButton
+              icon={Pencil}
+              label="Pizarra"
+              active={whiteboardOpen}
+              onClick={toggleWhiteboard}
+              title="Abrir la pizarra compartida"
+            />
+            <DockButton
+              icon={MessageSquare}
+              label="Chat"
+              active={panel === 'chat'}
+              badge={unread}
+              onClick={() => togglePanel('chat')}
+              title="Abrir el chat de la llamada"
+            />
+            <DockButton
+              icon={Users}
+              label="Personas"
+              active={panel === 'people'}
+              onClick={() => togglePanel('people')}
+              title="Ver participantes e invitar amigos"
+            />
+            <DockButton
+              icon={Volume2}
+              label="Sonido"
+              onClick={enableRemoteAudio}
+              title="Activar el sonido de la llamada"
+            />
+          </div>
+          <div className="call-dock-group">
+            <button type="button" className="call-leave" onClick={hangup} title="Salir de la llamada">
+              <PhoneOff size={20} />
+              <span>Salir</span>
+            </button>
+          </div>
+        </footer>
+
+        {pickerOpen && (
+          <div
+            className="call-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="call-share-title"
+            onClick={(event) => { if (event.target === event.currentTarget) setPickerOpen(false); }}
+          >
+            <div className="call-modal-card">
+              <header className="call-modal-head">
+                <div>
+                  <h3 id="call-share-title">Compartir pantalla</h3>
+                  <p className="tiny muted">Elegí una pantalla completa o una aplicación abierta.</p>
+                </div>
+                <button type="button" className="call-modal-close" onClick={() => setPickerOpen(false)} title="Cerrar">
+                  <X size={20} />
+                </button>
+              </header>
+
+              <div className="call-source-tabs">
+                <button
+                  type="button"
+                  className={cx(sourceTab === 'screen' && 'active')}
+                  onClick={() => setSourceTab('screen')}
+                >
+                  <MonitorUp size={16} /> Pantallas
+                </button>
+                <button
+                  type="button"
+                  className={cx(sourceTab === 'window' && 'active')}
+                  onClick={() => setSourceTab('window')}
+                >
+                  <AppWindow size={16} /> Aplicaciones
+                </button>
+                <button
+                  type="button"
+                  className="call-source-refresh"
+                  onClick={loadSources}
+                  disabled={sourcesLoading}
+                  title="Actualizar la lista"
+                >
+                  Actualizar
+                </button>
+              </div>
+
+              {pickerError && <div className="error-box">{pickerError}</div>}
+              {sourcesLoading && <div className="call-source-empty">Buscando ventanas abiertas…</div>}
+              {!sourcesLoading && filteredSources.length === 0 && !pickerError && (
+                <div className="call-source-empty">
+                  {sourceTab === 'screen' ? 'No hay pantallas disponibles.' : 'No hay aplicaciones abiertas para compartir.'}
+                </div>
+              )}
+
+              <div className="call-source-grid">
+                {filteredSources.map((source) => {
+                  const kind = sourceKind(source);
+                  return (
+                    <button
+                      key={source.id}
+                      type="button"
+                      className="call-source-item"
+                      onClick={() => startElectronShare(source)}
+                      title={`Compartir ${source.name || kind}`}
+                    >
+                      <span className="call-source-thumb">
+                        {source.thumbnail
+                          ? <img src={source.thumbnail} alt="" />
+                          : kind === 'screen' ? <MonitorUp size={28} /> : <AppWindow size={28} />}
+                      </span>
+                      <span className="call-source-name">{source.name || (kind === 'screen' ? 'Pantalla' : 'Aplicación')}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <footer className="call-modal-foot">
+                <span className="tiny muted">Solo se comparte la fuente que elijas. Podés cambiarla o detenerla cuando quieras.</span>
+                <button type="button" className="call-modal-cancel" onClick={() => setPickerOpen(false)}>Cancelar</button>
+              </footer>
+            </div>
+          </div>
+        )}
+
+        <div className="call-filter-bar">
+          <span className="tiny muted">Filtro de cámara</span>
+          {FILTERS.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className={cx('call-filter-chip', filter === item.id && 'active')}
+              onClick={() => setFilter(item.id)}
+              disabled={sharing || cameraOff}
+            >
+              {item.label}
+            </button>
+          ))}
+          <label className=" tiny muted call-filter-blur">
+            Desenfoque
+            <input
+              type="range"
+              min="0"
+              max="8"
+              value={blur}
+              disabled={sharing || cameraOff}
+              onChange={(event) => setBlur(Number(event.target.value))}
+            />
+            {blur > 0 ? `${blur}px` : ''}
+          </label>
         </div>
       </div>
     </div>

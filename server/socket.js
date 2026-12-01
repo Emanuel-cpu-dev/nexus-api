@@ -136,6 +136,8 @@ export function setupSocket(io, release = {}) {
     const wasHost = call.hostId === userId;
     call.peers.delete(userId);
     call.accepted.delete(userId);
+    if (call.sharing) delete call.sharing[userId];
+    if (call.states) delete call.states[userId];
 
     // Si se va quien llamó, deja de sonarle a quienes todavía no aceptaron.
     // Los que ya estaban dentro pueden seguir con el nuevo anfitrión.
@@ -343,6 +345,9 @@ export function setupSocket(io, release = {}) {
           accepted: new Set([myId]),
           video: payload?.video !== false,
           chat: [],
+          whiteboard: [],
+          sharing: {},
+          states: {},
           createdAt: now()
         };
         calls.set(callId, call);
@@ -382,7 +387,9 @@ export function setupSocket(io, release = {}) {
         callId,
         hostId: call.hostId,
         peers: [...call.accepted],
-        accepted: [...call.accepted]
+        accepted: [...call.accepted],
+        sharing: call.sharing || {},
+        states: call.states || {}
       });
       io.to(`user:${call.hostId}`).emit('call:accepted', {
         callId,
@@ -439,6 +446,129 @@ export function setupSocket(io, release = {}) {
       if (typeof payload?.ack === 'function') payload.ack(null, message);
     });
 
+    // Avisa quién está compartiendo pantalla. No es un evento de WebRTC: solo
+    // sirve para que los demás agranden el tile correcto y vean la etiqueta.
+    socket.on('call:share', (payload) => {
+      const callId = payload?.callId;
+      const call = calls.get(callId);
+      if (!call || !call.accepted.has(myId)) return;
+      call.sharing = call.sharing || {};
+      const sharing = Boolean(payload?.sharing);
+      if (sharing) call.sharing[myId] = String(payload?.label || 'Pantalla').slice(0, 60);
+      else delete call.sharing[myId];
+      socket.to(`call:${callId}`).emit('call:share', {
+        callId,
+        userId: myId,
+        sharing,
+        label: call.sharing[myId] || '',
+        user: socket.user
+      });
+    });
+
+    // Micrófono y cámara: los demás necesitan ver el estado aunque el video
+    // todavía no haya llegado. Es solo un indicador visual, no toca WebRTC.
+    socket.on('call:state', (payload) => {
+      const callId = payload?.callId;
+      const call = calls.get(callId);
+      if (!call || !call.accepted.has(myId)) return;
+      call.states = call.states || {};
+      call.states[myId] = {
+        muted: Boolean(payload?.muted),
+        cameraOff: Boolean(payload?.cameraOff)
+      };
+      socket.to(`call:${callId}`).emit('call:state', {
+        callId,
+        userId: myId,
+        muted: call.states[myId].muted,
+        cameraOff: call.states[myId].cameraOff,
+        user: socket.user
+      });
+    });
+
+    // Pizarra colaborativa. Los trazos van por señalización ( Socket.IO ), no por
+    // WebRTC, para que funcione también en el WebView de Android.
+    function whiteboardCall(callId) {
+      const call = calls.get(callId);
+      if (!call || !call.accepted.has(myId)) return null;
+      call.whiteboard = call.whiteboard || [];
+      return call;
+    }
+
+    function cleanStroke(stroke) {
+      const color = /^#[0-9a-fA-F]{6}$/.test(stroke?.color) ? stroke.color : '#111827';
+      const width = Math.min(24, Math.max(1, Number(stroke?.width) || 4));
+      const tool = stroke?.tool === 'erase' ? 'erase' : 'pen';
+      return {
+        id: String(stroke?.id || uid()).slice(0, 80),
+        from: myId,
+        color,
+        width,
+        tool,
+        points: []
+      };
+    }
+
+    function cleanPoints(points, stroke) {
+      if (!Array.isArray(points) || !stroke) return [];
+      const room = stroke.points.length;
+      return points.slice(0, 2000 - room).map((point) => ({
+        x: Number(point?.x),
+        y: Number(point?.y)
+      })).filter((point) => Number.isFinite(point.x) && Number.isFinite(point.y))
+        .map((point) => ({
+          x: Math.min(1, Math.max(0, point.x)),
+          y: Math.min(1, Math.max(0, point.y))
+        }));
+    }
+
+    socket.on('whiteboard:sync', (payload) => {
+      const call = whiteboardCall(payload?.callId);
+      if (!call) return;
+      socket.emit('whiteboard:state', { callId: call.id, strokes: call.whiteboard });
+    });
+
+    socket.on('whiteboard:stroke:start', (payload) => {
+      const call = whiteboardCall(payload?.callId);
+      if (!call || call.whiteboard.length >= 500) return;
+      const stroke = cleanStroke(payload?.stroke);
+      const first = cleanPoints([payload?.stroke?.point], stroke);
+      stroke.points = first;
+      call.whiteboard.push(stroke);
+      socket.to(`call:${call.id}`).emit('whiteboard:stroke:start', { callId: call.id, stroke });
+    });
+
+    socket.on('whiteboard:stroke:points', (payload) => {
+      const call = whiteboardCall(payload?.callId);
+      if (!call) return;
+      const stroke = call.whiteboard.find((item) => item.id === payload?.id && item.from === myId);
+      if (!stroke) return;
+      const points = cleanPoints(payload?.points, stroke);
+      if (!points.length) return;
+      stroke.points.push(...points);
+      socket.to(`call:${call.id}`).emit('whiteboard:stroke:points', {
+        callId: call.id, id: stroke.id, points
+      });
+    });
+
+    socket.on('whiteboard:undo', (payload) => {
+      const call = whiteboardCall(payload?.callId);
+      if (!call) return;
+      for (let index = call.whiteboard.length - 1; index >= 0; index -= 1) {
+        if (call.whiteboard[index].from === myId) {
+          call.whiteboard.splice(index, 1);
+          break;
+        }
+      }
+      io.to(`call:${call.id}`).emit('whiteboard:state', { callId: call.id, strokes: call.whiteboard });
+    });
+
+    socket.on('whiteboard:clear', (payload) => {
+      const call = whiteboardCall(payload?.callId);
+      if (!call) return;
+      call.whiteboard = [];
+      io.to(`call:${call.id}`).emit('whiteboard:state', { callId: call.id, strokes: [] });
+    });
+
     // Un participante que terminó de abrir cámara/micrófono pide renegociar:
     // así la oferta nunca se pierde si llegó antes de que su RTCPeerConnection existiera.
     socket.on('call:resync', (payload) => {
@@ -448,7 +578,9 @@ export function setupSocket(io, release = {}) {
         callId: call.id,
         hostId: call.hostId,
         peers: [...call.accepted],
-        accepted: [...call.accepted]
+        accepted: [...call.accepted],
+        sharing: call.sharing || {},
+        states: call.states || {}
       });
     });
 

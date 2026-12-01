@@ -259,9 +259,17 @@ ipcMain.handle('set-badge', async (event, count) => {
 ipcMain.handle('get-sources', async () => {
   const sources = await desktopCapturer.getSources({
     types: ['screen', 'window'],
-    thumbnailSize: { width: 240, height: 150 }
+    thumbnailSize: { width: 320, height: 180 },
+    fetchWindowIcons: true
   });
-  return sources.map((source) => ({ id: source.id, name: source.name }));
+  return sources.map((source) => ({
+    id: source.id,
+    name: source.name,
+    kind: String(source.id).startsWith('window:') ? 'window' : 'screen',
+    displayId: source.display_id || '',
+    thumbnail: source.thumbnail && !source.thumbnail.isEmpty() ? source.thumbnail.toDataURL() : '',
+    appIcon: source.appIcon ? source.appIcon.toDataURL() : ''
+  }));
 });
 
 ipcMain.handle('open-external', async (event, url) => {

@@ -444,12 +444,34 @@ export class RtcManager {
         if (String(this.myId) < String(id)) operations.push(this._requestOffer(id));
         else this._requestRenegotiation(id);
       }
-      // Compartir una pestaña con audio debe reemplazar también el sender de
-      // audio; si no, el otro sigue escuchando el micrófono viejo (o nada).
-      const audioTrack = stream?.getAudioTracks?.()[0];
-      const audioSender = this.audioSenders.get(id);
-      if (audioTrack && senders.includes(audioSender) && audioSender.track?.id !== audioTrack.id) {
-        operations.push(audioSender.replaceTrack(audioTrack));
+    }
+    await Promise.allSettled(operations);
+  }
+
+  // El audio se reemplaza aparte del video: así compartir una pestaña con
+  // sonido no borra el micrófono, y al detener la presentación se puede volver
+  // a la voz original sin renegociar toda la conexión.
+  async replaceAudioTrack(track) {
+    // Mantenemos el stream local al día: un participante que entre durante la
+    // presentación debe recibir la mezcla actual, no el audio anterior.
+    const video = this.localStream?.getVideoTracks?.() || [];
+    if (track) this.localStream = new MediaStream([track, ...video]);
+    else this.localStream = video.length ? new MediaStream(video) : null;
+    const operations = [];
+    for (const [id, pc] of this.peers) {
+      const senders = pc.getSenders();
+      let sender = this.audioSenders.get(id);
+      if (!sender || !senders.includes(sender)) {
+        sender = senders.find((item) => item.track?.kind === 'audio') || null;
+      }
+      if (sender) {
+        this.audioSenders.set(id, sender);
+        operations.push(sender.replaceTrack(track || null));
+      } else if (track) {
+        const added = pc.addTrack(track, new MediaStream([track]));
+        this.audioSenders.set(id, added);
+        if (String(this.myId) < String(id)) operations.push(this._requestOffer(id));
+        else operations.push(this._requestRenegotiation(id));
       }
     }
     await Promise.allSettled(operations);
