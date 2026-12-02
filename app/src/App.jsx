@@ -493,9 +493,12 @@ export default function App() {
     setZodiacOpen(false);
     setHoroscope(null);
     setCall(null);
+    // La apariencia es personal: al salir no dejamos el fondo ni el color de
+    // esta cuenta visibles en la pantalla de ingreso de otro usuario.
+    saveTheme('');
     setView('home');
     historyRef.current = [];
-  }, []);
+  }, [saveTheme]);
 
   const load = useCallback(async () => {
     try {
