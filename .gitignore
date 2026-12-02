@@ -11,6 +11,7 @@ app/dist/
 *.apk
 !Nexus.apk
 .backup-key
+.backup-hash
 .data-branch/
 .mobile-tools/
 mobile/android/.gradle/

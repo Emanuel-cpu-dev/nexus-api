@@ -1,5 +1,5 @@
 {
-  "generado": "01/12/2026 12:32:35",
+  "generado": "01/12/2026 23:54:55",
   "inicio_declarado": "26/11/2026 18:02 (hora local)",
   "inicio_sistema": "26/11/2026 18:02:04",
   "titular": {
@@ -20,9 +20,9 @@
     "code": 41,
     "name": "1.40",
     "render": {
-      "uiCode": 40,
-      "uiVersion": "1.39",
-      "notes": "Versión 1.39: videollamadas rediseñadas estilo Meet/Discord. Elegí pantalla completa, ventana o aplicación al compartir, con chat, personas, pizarra y estados de micrófono y cámara."
+      "uiCode": 41,
+      "uiVersion": "1.40",
+      "notes": "Versión 1.40: pizarra de reuniones con notas, textos, formas y fotos. Mové, redimensioná y editá cada elemento, armá columnas de retrospectiva y descargá el tablero en PNG. Redis guarda la pizarra si el servidor se reinicia durante la llamada."
     }
   },
   "version_apk": {
@@ -43,15 +43,20 @@
       "Nexus: backend REST+Socket.IO+SQLite, cliente Electron/React y Blueprint de Render"
     ],
     "commit_actual": [
-      "01/12/2026 12:04",
-      "9326756",
-      "RediseÃ±ar videollamadas estilo Meet/Discord con selector de pantalla y pizarra"
+      "01/12/2026 12:32",
+      "8243c0e",
+      "Pizarra retro editable con fotos y Redis opcional"
     ],
-    "total_commits": 83,
+    "total_commits": 84,
     "apk_sha256": "454E0E46EEFC6BDFC9F74E7EE58095772002758FF4936B4B0E5DE0647F81F2C7",
     "certificado_firma_sha256": "af72fbcb79dededb3e948ddd2d3d64b2a2daa45458ad63b1ddb0c14943162824"
   },
   "commits": [
+    [
+      "01/12/2026 12:32",
+      "8243c0e",
+      "Pizarra retro editable con fotos y Redis opcional"
+    ],
     [
       "01/12/2026 12:04",
       "9326756",

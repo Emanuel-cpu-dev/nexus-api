@@ -5,6 +5,8 @@ import { existsSync, mkdirSync, readFileSync, statSync, unlinkSync } from 'node:
 import { join, resolve } from 'node:path';
 import { createServer } from 'node:http';
 import { createHash } from 'node:crypto';
+import { DatabaseSync } from 'node:sqlite';
+import compression from 'compression';
 import { Server } from 'socket.io';
 import { createAdapter } from '@socket.io/redis-adapter';
 import { createRoutes } from './routes.js';
@@ -187,6 +189,10 @@ app.use((req, res, next) => {
   next();
 });
 
+// Va después del medidor: así el panel mide lo que realmente sale hacia Render
+// (comprimido) y no el tamaño sin comprimir. Ahorra GB en HTML, JS, CSS y JSON.
+app.use(compression());
+
 // Cada visita a una página comercial se cuenta antes de servir el archivo estático.
 const landingPages = new Set(['/descargar', '/empresas', '/escuelas', '/enterprise', '/analytics.html']);
 app.use((req, _res, next) => {
@@ -254,13 +260,20 @@ for (const [path, file] of Object.entries(landingFiles)) {
 
 // APK de Android: se sirve con el MIME correcto para que el celular la descargue
 // como aplicación y no como un archivo sin tipo desde WhatsApp.
+// Sirve el APK desde Render solo cuando se pide ?local=1 (útil para pruebas internas).
+// Por defecto redirige a una URL externa (GitHub Release/R2) para no consumir GB de Render.
 app.get(['/Nexus.apk', '/apk'], (req, res) => {
+  const local = req.query.local === '1' || req.query.local === 'true';
   const file = resolve(process.env.APK_PATH || './Nexus.apk');
-  if (!existsSync(file)) return res.status(404).send('APK no disponible.');
-  logEvent('apk_download', req);
-  res.setHeader('Content-Type', 'application/vnd.android.package-archive');
-  res.setHeader('Content-Disposition', 'attachment; filename="Nexus.apk"');
-  return res.sendFile(file);
+  if (local && existsSync(file)) {
+    logEvent('apk_download_local', req);
+    res.setHeader('Content-Type', 'application/vnd.android.package-archive');
+    res.setHeader('Content-Disposition', 'attachment; filename="Nexus.apk"');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    return res.sendFile(file);
+  }
+  logEvent('apk_redirect', req);
+  return res.redirect(302, APK_EXTERNAL_URL);
 });
 
 app.get('/api/health', (req, res) => res.json({ ok: true, time: now() }));
@@ -291,7 +304,10 @@ function readRelease() {
   }
 }
 
-app.get('/api/app-version', (req, res) => res.json(readRelease()));
+app.get('/api/app-version', (req, res) => {
+  const release = readRelease();
+  return res.json({ ...release, apkUrl: releaseDownloadUrl(release) });
+});
 
 // Versión de la interfaz web. Electron abre esta misma UI desde Render, así que
 // las mejoras llegan a la PC sin reenviar el .exe; la app avisa y recarga.
@@ -425,16 +441,111 @@ app.get('/api/analytics', (req, res) => {
   });
 });
 
+// Descarga externa pesada (GitHub, bots, etc.) para no gastar ancho de banda de Render.
+const APK_EXTERNAL_URL = process.env.APK_EXTERNAL_URL || 'https://github.com/Emanuel-cpu-dev/nexus-api/releases/latest/download/Nexus.apk';
+
+function releaseDownloadUrl(release) {
+  const current = String(release?.apkUrl || '/Nexus.apk');
+  if (/^https?:\/\//i.test(current)) return current;
+  return APK_EXTERNAL_URL;
+}
+
+// Tablas que cambian en cada visita: no sirven para decidir si hay datos nuevos
+// ni necesitan respaldarse (el panel se puede reconstruir).
+const BACKUP_IGNORED_TABLES = new Set([
+  'bandwidth_daily', 'bandwidth_paths', 'metrics_events', 'sqlite_sequence'
+]);
+
+// Huella barata de los datos que importan. La base sin blobs pesa ~150 KB, así
+// que se puede recorrer completa sin gastar ancho de banda ni disco.
+function backupSignature() {
+  const hash = createHash('sha256');
+  const tables = db.prepare(`
+    SELECT name FROM sqlite_master
+    WHERE type='table' AND name NOT LIKE 'sqlite_%'
+    ORDER BY name
+  `).all();
+  for (const { name } of tables) {
+    if (BACKUP_IGNORED_TABLES.has(name)) continue;
+    hash.update(name).update('\0');
+    if (name === 'files') {
+      // El contenido de fotos y videos no entra en la huella: cambia poco y
+      // pesa casi toda la base. Se respalda aparte, una sola vez por archivo.
+      hash.update(JSON.stringify(db.prepare(`
+        SELECT id, name, filename, mime, size, uploaded_by, created_at
+        FROM files ORDER BY id
+      `).all()));
+    } else {
+      const quoted = `"${String(name).replace(/"/g, '""')}"`;
+      hash.update(JSON.stringify(db.prepare(`SELECT * FROM ${quoted} ORDER BY rowid`).all()));
+    }
+    hash.update('\n');
+  }
+  return hash.digest('hex').slice(0, 16);
+}
+
+function backupAuthorized(req) {
+  const key = process.env.BACKUP_KEY;
+  return !key || req.query.key === key;
+}
+
+// Copia consistente y liviana: sin fotos/videos y sin métricas de tráfico.
+// El contenido de files.data se baja una sola vez por /api/backup/media/:id.
+function writeStrippedBackup(file) {
+  if (existsSync(file)) unlinkSync(file);
+  db.exec(`VACUUM INTO '${file.replace(/'/g, "''")}'`);
+  const copy = new DatabaseSync(file);
+  try {
+    const columns = copy.prepare('PRAGMA table_info(files)').all();
+    if (columns.some((column) => column.name === 'data')) {
+      copy.exec('UPDATE files SET data = NULL');
+    }
+    copy.exec('DELETE FROM bandwidth_daily; DELETE FROM bandwidth_paths; DELETE FROM metrics_events;');
+    copy.exec('VACUUM');
+  } finally {
+    copy.close();
+  }
+}
+
+// Metadata liviana para que el respaldo automático no descargue 40 MB cada 2 minutos.
+app.get('/api/backup/meta', (req, res) => {
+  if (!backupAuthorized(req)) return res.status(401).json({ error: 'No autorizado.' });
+  return res.json({ ok: true, time: now(), hash: backupSignature() });
+});
+
+// Lista de fotos/videos para que el respaldo suba solo los archivos nuevos.
+app.get('/api/backup/media', (req, res) => {
+  if (!backupAuthorized(req)) return res.status(401).json({ error: 'No autorizado.' });
+  // Solo los archivos que realmente tienen contenido: los que quedaron vacíos
+  // (por ejemplo, fotos de "una sola vez" ya consumidas) no se pueden respaldar.
+  const files = db.prepare(`
+    SELECT id, mime, size, created_at FROM files
+    WHERE data IS NOT NULL ORDER BY created_at
+  `).all();
+  return res.json({ files });
+});
+
+app.get('/api/backup/media/:id', (req, res) => {
+  if (!backupAuthorized(req)) return res.status(401).json({ error: 'No autorizado.' });
+  const row = db.prepare('SELECT id, data FROM files WHERE id = ?').get(req.params.id);
+  if (!row || !row.data) return res.status(404).json({ error: 'Archivo no disponible.' });
+  res.setHeader('Content-Type', 'application/octet-stream');
+  res.setHeader('Cache-Control', 'no-store');
+  return res.end(blobBuffer(row.data));
+});
+
 // Copia consistente de SQLite para guardarla fuera de Render (rama "data").
 app.get('/api/backup', (req, res) => {
-  const key = process.env.BACKUP_KEY;
-  if (key && req.query.key !== key) {
-    return res.status(401).json({ error: 'No autorizado.' });
-  }
+  if (!backupAuthorized(req)) return res.status(401).json({ error: 'No autorizado.' });
   const file = join(dataDir, 'nexus-backup.db');
   try {
-    if (existsSync(file)) unlinkSync(file);
-    db.exec(`VACUUM INTO '${file.replace(/'/g, "''")}'`);
+    const signature = backupSignature();
+    if (req.query.ifChanged && req.query.ifChanged === signature) {
+      return res.status(304).end();
+    }
+    writeStrippedBackup(file);
+    res.setHeader('X-Backup-Hash', signature);
+    res.setHeader('Cache-Control', 'no-store');
     return res.sendFile(resolve(file), (error) => {
       if (error && !res.headersSent) res.status(500).json({ error: error.message });
       try { if (existsSync(file)) unlinkSync(file); } catch { /* ignorar */ }

@@ -71,12 +71,33 @@ git add .; git commit -m 'Actualizar URL de Render'; git push
 
 ## Persistencia de cuentas entre deploys
 
-Render Free no tiene disco persistente, pero Nexus guarda la base fuera del servicio:
+Render Free no tiene disco persistente, pero Heph guarda la base fuera del servicio:
 
-- La rama `data` del repo contiene `data/nexus.db`.
-- Al arrancar, `server/restore.js` descarga esa copia (con cache-busting y validación de cabecera SQLite) antes de abrir la base.
-- Cada 2 minutos una automatización local consulta `GET /api/backup?key=…` (copia consistente con `VACUUM INTO`) y actualiza la rama `data` solo si cambió.
-- Por eso las cuentas, contraseñas, códigos de amigo, amistades y mensajes sobreviven a cada `git push`. No hay que crear usuarios nuevos.
+- La rama `data` del repo contiene `data/nexus.db` (base sin fotos ni videos, ~340 KB) y `data/media/<id>` (una foto o video por archivo).
+- Al arrancar, `server/restore.js` descarga la base con cache-busting y validación de cabecera SQLite y, después, baja solo las fotos/videos que falten.
+- Cada 30 minutos el script `scripts/auto-backup.mjs` consulta `GET /api/backup/meta` (una huella de pocos bytes). Si no cambió nada, no descarga nada; si cambió, baja la copia liviana y sube únicamente las fotos/videos nuevos.
+- Por eso las cuentas, contraseñas, códigos de amigo, amistades, mensajes y fotos sobreviven a cada `git push`. No hay que crear usuarios nuevos.
+
+### Ancho de banda (plan Free: 100 GB/mes, aviso a 50 GB)
+
+Antes el respaldo bajaba 40 MB cada 2 minutos (≈27 GB/día) y agotaba el plan. Ahora:
+
+- La base respaldada pesa ~340 KB (antes 41 MB) porque las fotos/videos se guardan aparte y se suben una sola vez.
+- El respaldo corre cada 30 minutos y solo si la huella cambió: ~48 copias/día como máximo, ≈16 MB/día.
+- Respuesta `304` en `GET /api/backup?ifChanged=<huella>` cuando no hay cambios.
+- La descarga del APK se redirige a GitHub Releases (`APK_EXTERNAL_URL`), así Render no sirve los 5,7 MB.
+- `compression()` comprime HTML, JS, CSS y JSON antes de contarlos en el panel.
+
+Presupuesto estimado con uso normal: menos de 1 GB/mes de respaldos + lo que consuma la interfaz.
+
+### Restaurar a mano
+
+```powershell
+cd C:\Nexus
+$env:DATA_DIR='C:\ruta\a\los\datos'
+$env:MEDIA_URL='https://raw.githubusercontent.com/Emanuel-cpu-dev/nexus-api/data/data/media'
+node --input-type=module -e "import './server/restore.js'"
+```
 
 La URL quedó fija en `https://nexus-api-cdxi.onrender.com`. Los tokens de “Recordarme” están en la tabla `tokens` de esa base, así que la sesión también sobrevive al reinicio.
 
@@ -95,6 +116,17 @@ Las cuentas nuevas entran con **Google** o con un **código de 6 números enviad
 - `OWNER_EMAIL`: `ema.maggio.mdm@gmail.com` (valor por defecto en el código).
 
 `GET /api/auth/config` dice qué opciones están listas. El código vence en 10 minutos, permite 5 intentos y como máximo 3 envíos por correo cada 15 minutos.
+
+## Descarga del APK
+
+Render no sirve el APK: cada descarga son 5,7 MB de ancho de banda. `/Nexus.apk` y `/apk` redirigen a la última release de GitHub (`APK_EXTERNAL_URL`, por defecto `https://github.com/Emanuel-cpu-dev/nexus-api/releases/latest/download/Nexus.apk`). Para probar la copia local incluida en el repo, usar `/Nexus.apk?local=1`.
+
+Release actual: `apk-1.38` con `Nexus.apk`. Para publicar otra versión:
+
+```powershell
+cd C:\Nexus
+.\.tools\gh\bin\gh.exe release create apk-<versionCode> Nexus.apk --repo Emanuel-cpu-dev/nexus-api --title "Heph Android <versión>"
+```
 
 ## Aviso
 
