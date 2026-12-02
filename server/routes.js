@@ -275,6 +275,8 @@ export function createRoutes(io) {
 
     return res.json({
       user: publicUser(req.user),
+      // Apariencia personal (JSON en texto). El cliente aplica los valores válidos.
+      theme: req.user.theme || '',
       friends: friendsOf(id).map((u) => ({
         ...publicUser(u),
         online: isOnline(u.id),
@@ -329,6 +331,20 @@ export function createRoutes(io) {
     if (req.body?.profilePrivate !== undefined) {
       fields.push('profile_private = ?');
       values.push(req.body.profilePrivate ? 1 : 0);
+    }
+    if (req.body?.theme !== undefined) {
+      const theme = req.body.theme || {};
+      const accent = String(theme.accent || '');
+      const bg = String(theme.bg || '');
+      const image = String(theme.image || '');
+      if (!/^#[0-9a-fA-F]{6}$/.test(accent) || !/^#[0-9a-fA-F]{6}$/.test(bg)) {
+        return res.status(400).json({ error: 'Colores del tema inválidos (usa #RRGGBB).' });
+      }
+      if (image.length > 600 || (image && !/^(\/uploads\/[^\s"]+|https?:\/\/[^\s"]+)$/.test(image))) {
+        return res.status(400).json({ error: 'Imagen de fondo inválida.' });
+      }
+      fields.push('theme = ?');
+      values.push(JSON.stringify({ accent, bg, image }));
     }
     if (fields.length) {
       values.push(id);

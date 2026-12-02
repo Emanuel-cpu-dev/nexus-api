@@ -40,6 +40,7 @@ import { playSound, unlockSound } from './sound.js';
 import {
   getMyStatus, setMyStatus, getSoundEnabled, setSoundEnabled, isQuietStatus
 } from './preferences.js';
+import { applyTheme, cacheTheme, loadCachedTheme, normalizeTheme } from './theme.js';
 
 function ToastStack({ toasts }) {
   if (!toasts.length) return null;
@@ -74,6 +75,7 @@ function ToastStack({ toasts }) {
 export default function App() {
   const [token, setToken] = useState(() => localStorage.getItem('nexus_token'));
   const [me, setMe] = useState(null);
+  const [theme, setTheme] = useState(loadCachedTheme);
   const [friends, setFriends] = useState([]);
   const [incoming, setIncoming] = useState([]);
   const [outgoing, setOutgoing] = useState([]);
@@ -110,6 +112,22 @@ export default function App() {
   const [updating, setUpdating] = useState(false);
   const [updateReady, setUpdateReady] = useState(false);
   const [uiUpdate, setUiUpdate] = useState(null);
+
+  // Apariencia personal: se aplica al instante y se guarda por usuario.
+  useEffect(() => {
+    applyTheme(theme);
+  }, [theme]);
+
+  const previewTheme = useCallback((next) => {
+    applyTheme(next);
+  }, []);
+
+  const saveTheme = useCallback((next) => {
+    const normalized = normalizeTheme(next);
+    setTheme(normalized);
+    cacheTheme(normalized);
+    applyTheme(normalized);
+  }, []);
 
   // Contador del ícono (PC y celular): mensajes sin leer + avisos + solicitudes.
   const pendingCount = useMemo(() => {
@@ -483,6 +501,7 @@ export default function App() {
     try {
       const data = await api('/bootstrap');
       setMe(data.user);
+      saveTheme(data.theme || '');
       setFriends(data.friends || []);
       setIncoming(data.incoming || []);
       setOutgoing(data.outgoing || []);
@@ -501,7 +520,7 @@ export default function App() {
       toast(error.message);
       if (/401|No autorizado/i.test(error.message)) logout(false);
     }
-  }, [toast, logout]);
+  }, [toast, logout, saveTheme]);
 
   const refreshStories = useCallback(async () => {
     try {
@@ -657,6 +676,7 @@ export default function App() {
       .then((data) => {
         if (cancelled) return;
         setMe(data.user);
+        saveTheme(data.theme || '');
         setFriends(data.friends || []);
         setIncoming(data.incoming || []);
         setOutgoing(data.outgoing || []);
@@ -679,7 +699,7 @@ export default function App() {
       })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [token, toast, logout]);
+  }, [token, toast, logout, saveTheme]);
 
   useEffect(() => {
     const unlock = () => {
@@ -1436,6 +1456,9 @@ export default function App() {
             soundOn={soundOn}
             onToggleSound={toggleSound}
             isOwner={Boolean(me?.isOwner)}
+            theme={theme}
+            onThemePreview={previewTheme}
+            onThemeSaved={saveTheme}
           />
         )}
 

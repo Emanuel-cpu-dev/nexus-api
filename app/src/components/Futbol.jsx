@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import { CreditCard, ExternalLink, Globe2, Play, Search, Trophy, Tv2 } from 'lucide-react';
 import CATALOG from '../mediaCatalog.js';
+import LiveTv from './LiveTv.jsx';
+import { TV_LIVE } from '../liveTv.js';
 import { openExternal, youtubeIdFromUrl } from '../utils.js';
 
 const CONTACT_URL = 'https://wa.me/5493516990418';
@@ -237,6 +239,7 @@ const MUNDO_CATEGORIES = [...new Set(CANALES_MUNDO.flatMap((item) => item.catego
   .sort((a, b) => a.localeCompare(b, 'es'));
 
 const TABS = [
+  { id: 'envivo', label: 'TV en vivo', icon: Tv2, data: TV_LIVE },
   { id: 'gratis', label: 'Fútbol gratis', icon: Trophy, data: FUTBOL_GRATIS },
   { id: 'pago', label: 'Fútbol de pago', icon: CreditCard, data: FUTBOL_PAGO },
   { id: 'mundo', label: 'Canales gratis del mundo', icon: Tv2, data: CANALES_MUNDO },
@@ -244,6 +247,11 @@ const TABS = [
 ];
 
 const HERO_COPY = {
+  envivo: {
+    eyebrow: 'TV MUNDIAL EN VIVO · DENTRO DE HEPH',
+    title: 'La tele del mundo, acá mismo.',
+    text: 'Elegí un canal y se reproduce dentro de Heph, como una TV. Son señales oficiales y públicas que cada canal transmite por YouTube: no salís a otra página ni gastás ancho de banda de Render.'
+  },
   gratis: {
     eyebrow: 'FÚTBOL OFICIAL GRATIS · TODO EL MUNDO',
     title: 'Fútbol gratis, sin páginas piratas.',
@@ -269,7 +277,7 @@ const HERO_COPY = {
 const PAGE_SIZE = 30;
 
 export default function Futbol() {
-  const [tab, setTab] = useState('gratis');
+  const [tab, setTab] = useState('envivo');
   const [country, setCountry] = useState('Todos');
   const [category, setCategory] = useState('Todas');
   const [query, setQuery] = useState('');
@@ -279,14 +287,14 @@ export default function Futbol() {
   const [error, setError] = useState('');
 
   const active = TABS.find((item) => item.id === tab) || TABS[0];
-  const hero = HERO_COPY[tab] || HERO_COPY.gratis;
+  const hero = HERO_COPY[tab] || HERO_COPY.envivo;
   const HeroIcon = tab === 'mundo' ? Globe2 : active.icon;
 
   const countries =
     tab === 'gratis' ? FUTBOL_COUNTRIES : tab === 'pago' ? PAGO_COUNTRIES : MUNDO_COUNTRIES;
 
   const filtered = useMemo(() => {
-    if (tab === 'video') return [];
+    if (tab === 'video' || tab === 'envivo') return [];
     const q = query.trim().toLocaleLowerCase('es');
     return active.data.filter((item) => {
       if (country !== 'Todos' && item.country !== country) return false;
@@ -355,7 +363,9 @@ export default function Futbol() {
         })}
       </div>
 
-      {tab === 'video' ? (
+      {tab === 'envivo' ? (
+        <LiveTv />
+      ) : tab === 'video' ? (
         <div className="card media-player">
           <form className="media-link-form" onSubmit={submit}>
             <label className="media-field media-grow">

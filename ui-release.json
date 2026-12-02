@@ -1,5 +1,5 @@
 {
-  "uiCode": 41,
-  "uiVersion": "1.40",
-  "notes": "Versión 1.40: pizarra de reuniones con notas, textos, formas y fotos. Mové, redimensioná y editá cada elemento, armá columnas de retrospectiva y descargá el tablero en PNG. Redis guarda la pizarra si el servidor se reinicia durante la llamada."
+  "uiCode": 42,
+  "uiVersion": "1.41",
+  "notes": "Versión 1.41: TV mundial en vivo dentro de Heph, con canales oficiales que se reproducen al tocarlos. Además, cada usuario puede elegir el color de acento, el color de fondo y una imagen de fondo desde Configuración. La apariencia se guarda en la cuenta y se sincroniza entre PC y celular."
 }

@@ -207,6 +207,8 @@ const authColumns = db.prepare('PRAGMA table_info(users)').all().map((column) =>
 if (!authColumns.includes('email')) db.exec('ALTER TABLE users ADD COLUMN email TEXT');
 if (!authColumns.includes('email_verified_at')) db.exec('ALTER TABLE users ADD COLUMN email_verified_at TEXT');
 if (!authColumns.includes('google_sub')) db.exec('ALTER TABLE users ADD COLUMN google_sub TEXT');
+// Apariencia personal: JSON con color de acento, fondo e imagen. Vacío = tema por defecto.
+if (!authColumns.includes('theme')) db.exec("ALTER TABLE users ADD COLUMN theme TEXT DEFAULT ''");
 db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email ON users(email) WHERE email IS NOT NULL');
 db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_google_sub ON users(google_sub) WHERE google_sub IS NOT NULL');
 db.exec(`
