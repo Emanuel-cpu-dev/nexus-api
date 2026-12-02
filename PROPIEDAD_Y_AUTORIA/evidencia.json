@@ -1,5 +1,5 @@
 {
-  "generado": "02/12/2026 01:44:19",
+  "generado": "02/12/2026 12:35:09",
   "inicio_declarado": "26/11/2026 18:02 (hora local)",
   "inicio_sistema": "26/11/2026 18:02:04",
   "titular": {
@@ -20,9 +20,9 @@
     "code": 43,
     "name": "1.42",
     "render": {
-      "uiCode": 42,
-      "uiVersion": "1.41",
-      "notes": "Versión 1.41: TV mundial en vivo dentro de Heph, con canales oficiales que se reproducen al tocarlos. Además, cada usuario puede elegir el color de acento, el color de fondo y una imagen de fondo desde Configuración. La apariencia se guarda en la cuenta y se sincroniza entre PC y celular."
+      "uiCode": 43,
+      "uiVersion": "1.42",
+      "notes": "Versión 1.42: TV mundial en vivo dentro de Heph, con canales oficiales que se reproducen al tocarlos. Además, cada usuario puede elegir el color de acento, el color de fondo y una imagen de fondo desde Configuración. La apariencia se guarda en la cuenta y se sincroniza entre PC y celular; al cerrar sesión vuelve al tema por defecto."
     }
   },
   "version_apk": {
@@ -43,15 +43,20 @@
       "Nexus: backend REST+Socket.IO+SQLite, cliente Electron/React y Blueprint de Render"
     ],
     "commit_actual": [
-      "02/12/2026 01:39",
-      "7a136f7",
-      "TV mundial en vivo dentro de Heph y apariencia personal"
+      "02/12/2026 01:44",
+      "b7453fa",
+      "La apariencia personal vuelve al tema por defecto al cerrar sesion"
     ],
-    "total_commits": 86,
+    "total_commits": 87,
     "apk_sha256": "454E0E46EEFC6BDFC9F74E7EE58095772002758FF4936B4B0E5DE0647F81F2C7",
     "certificado_firma_sha256": "af72fbcb79dededb3e948ddd2d3d64b2a2daa45458ad63b1ddb0c14943162824"
   },
   "commits": [
+    [
+      "02/12/2026 01:44",
+      "b7453fa",
+      "La apariencia personal vuelve al tema por defecto al cerrar sesion"
+    ],
     [
       "02/12/2026 01:39",
       "7a136f7",

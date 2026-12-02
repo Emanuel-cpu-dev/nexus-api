@@ -33,7 +33,7 @@ El servidor mide el peso real de cada respuesta y lo agrupa por día, tipo de co
 - **Hoy / 7 días / 30 días / total medido**, promedio diario y proyección a 30 días.
 - **Gráfico por día, por semana y por mes.**
 - **Qué consume**: APK, interfaz web, páginas, archivos subidos, API.
-- **Top de rutas** por bytes.
+- **Top de rutas** por consumo, siempre expresado en GB.
 - **Comparador de planes**: GB incluidos, USD base y USD por GB extra, editables y guardados en el navegador. Por defecto arranca con Free (5 GB, se suspende al pasarse) y Pro (25 GB, USD 25, USD 0,15 por GB extra): verificalos contra el dashboard antes de contratar.
 
 Qué **no** mide: videollamadas (WebRTC va directo entre dispositivos) ni Socket.IO (se engancha antes que Express). Sí mide APK, interfaz, archivos subidos y API, que es donde se va el grueso.

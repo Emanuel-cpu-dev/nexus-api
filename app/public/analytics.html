@@ -61,6 +61,7 @@
 const $ = (id) => document.getElementById(id);
 const nf = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 2 });
 const nf0 = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 0 });
+const nf4 = new Intl.NumberFormat('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
 $('key').value = localStorage.getItem('heph_analytics_key') || '';
 
 const BUCKET_NAMES = {
@@ -75,14 +76,16 @@ const BUCKET_NAMES = {
   otros: 'Otros'
 };
 
+// Todas las métricas de tráfico se muestran siempre en GB, nunca en MB ni KB.
+// Los valores chicos llevan 4 decimales para que un APK de 5,7 MB no quede en 0.
+const fmtGb = (n) => {
+  const gb = (Number(n) || 0) / 1073741824;
+  if (gb > 0 && gb < 1) return nf4.format(gb);
+  return nf.format(gb);
+};
 function fmtBytes(n) {
-  n = Number(n) || 0;
-  const u = ['B', 'KB', 'MB', 'GB', 'TB'];
-  let i = 0, v = n;
-  while (v >= 1024 && i < u.length - 1) { v /= 1024; i += 1; }
-  return nf.format(v) + ' ' + u[i];
+  return fmtGb(n) + ' GB';
 }
-const fmtGb = (n) => nf.format((Number(n) || 0) / 1073741824);
 
 function colChart(series, height) {
   const max = Math.max(1, ...series.map((x) => x.bytes));
@@ -247,8 +250,8 @@ async function load() {
 
         <h2>Rutas que más pesan</h2>
         ${bw.byPath.length
-          ? '<table><tr><th>Ruta</th><th>Bytes</th><th>GB</th><th>Respuestas</th></tr>' + bw.byPath.map((x) =>
-              '<tr><td>' + x.path + '</td><td>' + fmtBytes(x.bytes) + '</td><td>' + fmtGb(x.bytes) + '</td><td>' + nf0.format(x.requests) + '</td></tr>').join('') + '</table>'
+          ? '<table><tr><th>Ruta</th><th>Ancho de banda</th><th>Respuestas</th></tr>' + bw.byPath.map((x) =>
+              '<tr><td>' + x.path + '</td><td>' + fmtBytes(x.bytes) + '</td><td>' + nf0.format(x.requests) + '</td></tr>').join('') + '</table>'
           : '<p class="muted">Sin datos medidos todavía.</p>'}
 
         <div class="note">
