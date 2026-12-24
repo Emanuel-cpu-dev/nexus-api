@@ -467,6 +467,7 @@ export default function App() {
   }, [token, handleBack]);
 
   const logout = useCallback((clearCredentials = true) => {
+    try { if (window.__smditTrack) window.__smditTrack('exit'); } catch (e) {}
     localStorage.removeItem('nexus_token');
     // Si la sesión venció o el servidor se reinició, conservamos usuario y clave
     // para que el próximo arranque entre solo de nuevo.
