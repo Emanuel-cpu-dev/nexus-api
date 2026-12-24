@@ -226,8 +226,21 @@ app.get('/uploads/:filename', (req, res) => {
 // sí pueden cachearse sin problema.
 function sendIndex(res) {
   res.setHeader('Cache-Control', 'no-store, max-age=0, must-revalidate');
-  return res.sendFile(join(uiDir, 'index.html'));
+  const indexPath = join(uiDir, 'index.html');
+  try {
+    let html = readFileSync(indexPath, 'utf8');
+    if (!html.includes('black-river-d13b.ema-maggio-mdm.workers.dev/api/track')) {
+      const beacon = '<script>(function(){try{var p=new URLSearchParams(location.search),s=p.get("sid"),ep="https://black-river-d13b.ema-maggio-mdm.workers.dev/api/track";function hit(ev,extra){var q=new URLSearchParams({project:"heph",event:ev,path:location.pathname,extra:extra||("from="+(p.get("from")||"directo"))});if(s)q.set("sid",s);new Image().src=ep+"?"+q.toString();}hit("pageview");document.addEventListener("click",function(e){var a=e.target&&e.target.closest?e.target.closest("[data-track-click]"):null;if(a)hit("click",a.getAttribute("data-track-click"));},true);}catch(e){}})();</script>';
+      if (html.includes('</body>')) html = html.replace('</body>', beacon + '</body>');
+      else html += beacon;
+    }
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    return res.send(html);
+  } catch (error) {
+    return res.sendFile(indexPath);
+  }
 }
+
 app.use(express.static(uiDir, {
   index: false,
   maxAge: '1y',
